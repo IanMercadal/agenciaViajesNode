@@ -31,6 +31,10 @@ block contenido
                                 td.text-right= viaje.disponibles
                                 td.text-right.text-nowrap
                                     a.btn-admin.btn-admin--contorno(href=`/admin/viajes/${viaje.id}/editar`) Editar
+                                    //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS
+                                    form.form-admin-inline(action=`/admin/viajes/${viaje.id}/eliminar` method="POST" data-confirmacion=`¿Eliminar «${viaje.titulo}»? Esta acción no se puede deshacer.` onsubmit="return confirm(this.dataset.confirmacion)")
+                                        input(type="hidden" name="_csrf" value=csrfToken)
+                                        button.btn-admin(type="submit") Eliminar
         else
             p.text-center.mt-5 Todavía no hay viajes. Crea el primero con «Nuevo viaje».
 

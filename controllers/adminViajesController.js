@@ -1,7 +1,7 @@
 import { ValidationError, UniqueConstraintError } from 'sequelize';
 import { Viaje } from '../models/Viaje.js';
 import {
-    generarSlug, imagenesDisponibles, fechaDesdeFormulario
+    generarSlug, imagenesDisponibles, fechaDesdeFormulario, fechaParaFormulario
 } from '../utils/viajes.js';
 
 // Gestión de viajes desde el panel de administración
@@ -111,3 +111,58 @@ export const crear = async (req, res) => {
     res.redirect('/admin/viajes?ok=creado');
 };
 
+// ── Edición y borrado ──
+
+// Sólo ids numéricos; cualquier otro valor o un id inexistente -> null (404)
+const buscarViaje = id => /^\d+$/.test(String(id)) ? Viaje.findByPk(Number(id)) : null;
+
+const valoresDeViaje = viaje => ({
+    titulo: viaje.titulo,
+    precio: String(viaje.precio),
+    fecha_ida: fechaParaFormulario(viaje.fecha_ida),
+    fecha_vuelta: fechaParaFormulario(viaje.fecha_vuelta),
+    imagen: viaje.imagen,
+    descripcion: viaje.descripcion,
+    disponibles: String(viaje.disponibles)
+});
+
+export const formularioEditar = async (req, res, next) => {
+    const viaje = await buscarViaje(req.params.id);
+    if (!viaje) return next();
+
+    mostrarFormulario(res, {
+        pagina: 'Editar viaje',
+        accion: `/admin/viajes/${viaje.id}/editar`,
+        valores: valoresDeViaje(viaje)
+    });
+};
+
+export const actualizar = async (req, res, next) => {
+    const viaje = await buscarViaje(req.params.id);
+    if (!viaje) return next();
+
+    // El slug no cambia al editar, para no romper los enlaces a la ficha
+    const valores = valoresDelFormulario(req.body);
+    viaje.set(datosParaElModelo(valores));
+
+    const errores = await erroresDe(viaje, { comprobarSlug: false });
+    if (errores.length > 0) {
+        return mostrarFormulario(res, {
+            pagina: 'Editar viaje',
+            accion: `/admin/viajes/${viaje.id}/editar`,
+            valores,
+            errores
+        });
+    }
+
+    await viaje.save();
+    res.redirect('/admin/viajes?ok=editado');
+};
+
+export const eliminar = async (req, res, next) => {
+    const viaje = await buscarViaje(req.params.id);
+    if (!viaje) return next();
+
+    await viaje.destroy();
+    res.redirect('/admin/viajes?ok=eliminado');
+};

@@ -137,3 +137,97 @@ test('un alta sin token CSRF se rechaza', async (t) => {
     assert.equal(res.status, 403);
     assert.equal(await Viaje.count({ where: { titulo: 'Test Sin token' } }), 0);
 });
+
+// ── Edición y borrado ──
+
+const crearViajeDePrueba = async titulo => {
+    await crear(viajeValido(titulo));
+    return Viaje.findOne({ where: { titulo } });
+};
+
+test('el formulario de edición viene relleno con los datos del viaje', async () => {
+    const viaje = await crearViajeDePrueba('Test Para editar');
+    const { agente } = await comoAdmin();
+    const res = await agente.get(`/admin/viajes/${viaje.id}/editar`);
+    assert.equal(res.status, 200);
+    assert.match(res.text, /value="Test Para editar"/);
+    assert.match(res.text, /value="2031-04-01T09:00"/);
+    assert.match(res.text, /<option value="destinos_roma.jpg" selected>/);
+});
+
+test('editar cambia los datos en la web pública y mantiene el slug', async () => {
+    const viaje = await crearViajeDePrueba('Test Editable');
+    const { agente, token } = await comoAdmin();
+    const res = await agente.post(`/admin/viajes/${viaje.id}/editar`).type('form')
+        .send({ ...viajeValido('Test Editable renombrado'), precio: '2500', _csrf: token });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.location, '/admin/viajes?ok=editado');
+
+    await viaje.reload();
+    assert.equal(viaje.titulo, 'Test Editable renombrado');
+    assert.equal(viaje.precio, 2500);
+    assert.equal(viaje.slug, `${PREFIJO_SLUG_TEST}editable`);
+
+    const ficha = await request(app).get(`/viajes/${viaje.slug}`);
+    assert.match(ficha.text, /Test Editable renombrado/);
+    // En español los números de 4 cifras no llevan separador de millares
+    assert.match(ficha.text.replace(/\s/g, ' '), />2500 €</);
+});
+
+test('una edición no válida muestra los errores y no cambia la base de datos', async () => {
+    const viaje = await crearViajeDePrueba('Test Sin cambios');
+    const { agente, token } = await comoAdmin();
+    const res = await agente.post(`/admin/viajes/${viaje.id}/editar`).type('form')
+        .send({ ...viajeValido('Test Sin cambios'), disponibles: '-1', titulo: '', _csrf: token });
+    assert.equal(res.status, 200);
+    const mensajes = errores(res.text);
+    assert.ok(mensajes.includes('Campo obligatorio: el título'), mensajes.join(' | '));
+    assert.ok(mensajes.some(m => /plazas disponibles: debe ser un número entero/.test(m)), mensajes.join(' | '));
+
+    await viaje.reload();
+    assert.equal(viaje.titulo, 'Test Sin cambios');
+    assert.equal(viaje.disponibles, 15);
+});
+
+test('borrar quita el viaje del listado y su ficha pasa a dar 404', async () => {
+    const viaje = await crearViajeDePrueba('Test Para borrar');
+    const { agente, token } = await comoAdmin();
+
+    const listado = await agente.get('/admin/viajes');
+    assert.match(listado.text, new RegExp(`action="/admin/viajes/${viaje.id}/eliminar"`));
+    assert.match(listado.text, /data-confirmacion="¿Eliminar «Test Para borrar»\?/);
+
+    const res = await agente.post(`/admin/viajes/${viaje.id}/eliminar`).type('form').send({ _csrf: token });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.location, '/admin/viajes?ok=eliminado');
+    assert.equal(await Viaje.findByPk(viaje.id), null);
+    assert.equal((await request(app).get(`/viajes/${viaje.slug}`)).status, 404);
+});
+
+test('editar o borrar un viaje inexistente o con id no numérico da 404', async () => {
+    const { agente, token } = await comoAdmin();
+    for (const id of ['999999', 'abc', '1.5', '-3']) {
+        assert.equal((await agente.get(`/admin/viajes/${id}/editar`)).status, 404, `GET ${id}`);
+        const editar = await agente.post(`/admin/viajes/${id}/editar`).type('form').send({ ...viajeValido(), _csrf: token });
+        assert.equal(editar.status, 404, `POST editar ${id}`);
+        const borrar = await agente.post(`/admin/viajes/${id}/eliminar`).type('form').send({ _csrf: token });
+        assert.equal(borrar.status, 404, `POST eliminar ${id}`);
+    }
+});
+
+test('borrar sin token CSRF se rechaza y el viaje sigue existiendo', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const viaje = await crearViajeDePrueba('Test No borrar');
+    const { agente } = await comoAdmin();
+    const res = await agente.post(`/admin/viajes/${viaje.id}/eliminar`).type('form').send({});
+    assert.equal(res.status, 403);
+    assert.ok(await Viaje.findByPk(viaje.id));
+});
+
+test('un cliente no puede editar ni borrar viajes', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const { agente, token } = await agenteConSesion(app, 'cliente@agencia.test');
+    const roma = await Viaje.findOne({ where: { slug: 'viaje-a-roma' } });
+    assert.equal((await agente.post(`/admin/viajes/${roma.id}/eliminar`).type('form').send({ _csrf: token })).status, 403);
+    assert.ok(await Viaje.findByPk(roma.id));
+});
