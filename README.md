@@ -30,9 +30,19 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 
 El proyecto sigue el patrón **MVC**:
 
-- **Modelos:** definición de tablas y relaciones con Sequelize.
+- **Modelos:** definición de tablas con Sequelize y reglas de validación de los datos.
 - **Vistas:** plantillas PUG.
 - **Controladores:** lógica de cada ruta.
+
+### Reglas de datos
+
+Las normas de los datos se aplican en tres capas:
+
+1. **Base de datos** (`db/init.sql`): tipos, campos obligatorios, `slug` único y restricciones `CHECK` (la vuelta es posterior a la ida y el precio no es negativo). Es la última barrera.
+2. **Modelos** (`models/`): fuente única de las reglas (longitudes, formatos de correo, slug e imagen, importes y plazas) con mensajes en español. Cualquier vía de escritura las cumple.
+3. **Controladores**: convierten la entrada en texto y muestran los errores del modelo en el formulario.
+
+Los errores causados por los datos de la petición se responden con 400 (o 413 si el formulario supera los 10 kB) y los fallos del servidor con 500, siempre con una página propia y sin detalles internos.
 
 ## 🐳 Ejecución con Docker (recomendado)
 
@@ -52,6 +62,8 @@ La aplicación estará disponible en `http://localhost:4000`. La base de datos s
 | Ver los logs de la aplicación | `docker compose logs -f app` |
 | Parar | `docker compose down` |
 | Reiniciar los datos de ejemplo | `docker compose down -v` y volver a arrancar |
+
+> ℹ️ Si actualizas el proyecto y cambia `db/init.sql`, ejecuta `docker compose down -v` para recrear la base de datos con el esquema nuevo.
 
 Puertos por defecto: aplicación en `4000` y MySQL en `3307` (para no chocar con un MySQL local en el 3306). Se pueden cambiar con variables de entorno:
 
@@ -78,11 +90,13 @@ npm install
 
 ### 2. Preparar la base de datos
 
-El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes** y **testimoniales** y los datos de ejemplo:
+El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes** y **testimoniales** y los datos de ejemplo. Puede ejecutarse de nuevo para volver al estado inicial:
 
 ```bash
 mysql -u <usuario> -p < db/init.sql
 ```
+
+> ⚠️ El script **borra y vuelve a crear** las tablas: se pierden los datos que hubiera en `agencia_viajes`.
 
 ### 3. Configurar las variables de entorno
 
@@ -149,9 +163,9 @@ agenciaViajesNode/
 
 ## 🔮 Posibles mejoras
 
-- Mostrar sólo los viajes futuros y tipar precio y plazas en la base de datos.
-- Testimonios vinculados a cada viaje.
-- Panel de administración para gestionar viajes y moderar testimonios.
+- Pedidos de viajes: sólo los clientes con un pedido podrán escribir una reseña.
+- Panel de administración para gestionar viajes, pedidos y reseñas.
+- Mostrar sólo los viajes futuros.
 
 ## 👤 Autor
 
