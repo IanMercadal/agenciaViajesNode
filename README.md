@@ -11,7 +11,7 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 - Listado de destinos de viaje y página de detalle de cada viaje.
 - Sección de testimoniales: los usuarios pueden dejar su opinión, con validación en servidor.
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
-- Zona de administración (`/admin`) accesible sólo para administradores.
+- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes**: listado, alta, edición y borrado. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -187,7 +187,7 @@ agenciaViajesNode/
 ## 🔮 Posibles mejoras
 
 - Pedidos de viajes: sólo los clientes con un pedido podrán escribir una reseña.
-- Contenido del panel de administración: gestión de viajes, pedidos y reseñas.
+- Pedidos y reseñas en el panel de administración.
 - Mostrar sólo los viajes futuros.
 
 ## 👤 Autor
