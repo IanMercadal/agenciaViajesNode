@@ -4,3 +4,11 @@ block contenido
     main.container.mt-5.mb-5
         h1.text-center= pagina
         p.text-center.mt-4 Hola, #{usuario.nombre}. Desde aquí podrás gestionar los viajes, los pedidos y las reseñas.
+
+        .row.justify-content-center.mt-4
+            .col-md-6.col-lg-4
+                .card.panel-acceso
+                    .card-body.text-center
+                        h2 Viajes
+                        p Crea, edita o elimina los viajes que se muestran en la web.
+                        a.btn-admin(href="/admin/viajes") Gestionar viajes

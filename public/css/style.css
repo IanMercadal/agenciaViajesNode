@@ -263,3 +263,52 @@ header .nav .btn-cuenta--contorno:hover,
         padding: .25rem .7rem;
     }
 }
+
+/* ── Panel de administración ── */
+.btn-admin {
+    display: inline-block;
+    font-family: 'Staatliches', cursive;
+    font-size: 1.2rem;
+    line-height: 1.2;
+    color: white;
+    background-color: #DC135F;
+    border: 2px solid #DC135F;
+    border-radius: .8rem;
+    padding: .3rem 1rem;
+    cursor: pointer;
+    transition: background-color .2s, color .2s, border-color .2s;
+}
+.btn-admin:hover,
+.btn-admin:focus {
+    color: white;
+    background-color: rgb(184, 5, 73);
+    border-color: rgb(184, 5, 73);
+    text-decoration: none;
+}
+.btn-admin--contorno {
+    color: #15B9D5;
+    background-color: transparent;
+    border-color: #15B9D5;
+}
+.btn-admin--contorno:hover,
+.btn-admin--contorno:focus {
+    color: white;
+    background-color: #15B9D5;
+    border-color: #15B9D5;
+}
+.tabla-admin th {
+    font-family: 'Staatliches', cursive;
+    font-size: 1.2rem;
+    color: #15B9D5;
+    border-top: none;
+}
+.tabla-admin td {
+    vertical-align: middle;
+}
+.tabla-admin .form-admin-inline {
+    display: inline-block;
+    margin: 0 0 0 .4rem;
+}
+.panel-acceso h2 {
+    font-size: 2rem;
+}
