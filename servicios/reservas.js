@@ -1,6 +1,6 @@
 import db from '../config/db.js';
-import { Viaje, Pedido } from '../models/asociaciones.js';
-import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE, SOLO_CONFIRMADOS } from '../models/Pedido.js';
+import { Viaje, Pedido, Testimonial } from '../models/asociaciones.js';
+import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE, SOLO_CONFIRMADOS, ESTADOS } from '../models/Pedido.js';
 import { haEmpezado } from '../utils/formato.js';
 
 // Error de negocio: su mensaje se muestra tal cual al usuario
@@ -87,5 +87,51 @@ export const reservar = async ({ usuario, slug, plazas }) => {
             precio_unitario: viaje.precio,
             total
         }, { transaction });
+    });
+};
+
+/**
+ * Cancela un pedido del cliente: queda guardado como cancelado (con su fecha)
+ * y sus plazas vuelven a estar libres.
+ *
+ * Igual que la reserva y la edición del admin, primero se bloquea el viaje
+ * (SELECT ... FOR UPDATE) y después se relee el pedido, también bloqueado: así
+ * dos cancelaciones simultáneas del mismo pedido sólo devuelven las plazas una
+ * vez, y bloquear siempre en el mismo orden evita esperas cruzadas (deadlocks).
+ * Si el cliente se queda sin pedidos confirmados del viaje, su reseña se borra:
+ * para reseñar hay que haber reservado.
+ *
+ * Devuelve null si el pedido no existe o es de otro cliente (-> 404).
+ */
+export const cancelarPedido = async ({ usuario, pedidoId }) => {
+    if (!usuario || usuario.rol !== 'cliente' || !/^\d+$/.test(String(pedidoId ?? ''))) return null;
+
+    // Sólo para saber de qué viaje es; el estado se comprueba ya con el viaje bloqueado
+    const previo = await Pedido.findOne({
+        where: { id: Number(pedidoId), usuario_id: usuario.id },
+        attributes: ['id', 'viaje_id']
+    });
+    if (!previo) return null;
+
+    return db.transaction(async transaction => {
+        const viaje = await Viaje.findByPk(previo.viaje_id, { lock: transaction.LOCK.UPDATE, transaction });
+        const pedido = await Pedido.findByPk(previo.id, { lock: transaction.LOCK.UPDATE, transaction });
+
+        if (pedido.estado === ESTADOS.cancelado) {
+            throw new ErrorReserva('Este pedido ya está cancelado');
+        }
+        if (haEmpezado(viaje)) {
+            throw new ErrorReserva('No se puede cancelar un viaje que ya ha salido');
+        }
+
+        await pedido.update({ estado: ESTADOS.cancelado, cancelado_en: new Date() }, { transaction });
+        await viaje.increment('disponibles', { by: pedido.plazas, transaction });
+
+        let resenaBorrada = false;
+        if (await plazasDelCliente(usuario.id, viaje.id, transaction) === 0) {
+            const borradas = await Testimonial.destroy({ where: { usuario_id: usuario.id, viaje_id: viaje.id }, transaction });
+            resenaBorrada = borradas > 0;
+        }
+        return { pedido, viaje, resenaBorrada };
     });
 };
