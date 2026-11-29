@@ -1,7 +1,13 @@
 import express from 'express';
+import cookieSession from 'cookie-session';
 import router from './routes/index.js';
 import { formatearFecha, formatearPrecio } from './utils/formato.js';
 import { estadoHttpDelError } from './utils/errores.js';
+import { cargarUsuario, csrf } from './middlewares/sesion.js';
+
+if (!process.env.SESSION_SECRET) {
+    throw new Error('Falta la variable de entorno SESSION_SECRET (clave para firmar la cookie de sesión)');
+}
 
 // Configuración de la aplicación Express (sin arrancar el servidor)
 const app = express();
@@ -25,8 +31,19 @@ app.use((req, res, next) => {
 // No hay API JSON, así que no se registra express.json().
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Carpeta pública
+// Carpeta pública (antes de la sesión: los estáticos no la necesitan)
 app.use(express.static('./public'));
+
+// Sesión en una cookie firmada: sólo guarda el id del usuario y el token CSRF
+app.use(cookieSession({
+    name: 'sesion',
+    keys: [process.env.SESSION_SECRET],
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 días
+}));
+app.use(cargarUsuario);
+app.use(csrf);
 
 // Routers
 app.use('/', router);
@@ -55,9 +72,11 @@ app.use((err, req, res, next) => {
         return next(err);
     }
 
-    const [vista, pagina] = estado < 500
-        ? ['400', 'Solicitud no válida']
-        : ['500', 'Error del servidor'];
+    const [vista, pagina] = estado === 403
+        ? ['403', 'Acceso denegado']
+        : estado < 500
+            ? ['400', 'Solicitud no válida']
+            : ['500', 'Error del servidor'];
 
     res.status(estado).render(vista, { pagina }, (errorVista, html) => {
         // Si la propia vista falla, respuesta mínima en texto

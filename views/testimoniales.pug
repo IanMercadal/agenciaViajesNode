@@ -18,6 +18,7 @@ block contenido
             .row.justify-content-center.col 
                 .col-md-8 
                     form(action="/testimoniales" method="POST")
+                        input(type="hidden" name="_csrf" value=csrfToken)
                         .form-group 
                             label(for="nombre") Nombre 
                             input#nombre(type="text",placeholder="Tu Nombre", name="nombre",

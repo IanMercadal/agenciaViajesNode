@@ -24,7 +24,7 @@ console.log('   BD_PORT  :', process.env.BD_PORT   || '(no definida)');
 // ─────────────────────────────────────────────
 // 2. Validar variables de entorno requeridas
 // ─────────────────────────────────────────────
-const requiredEnvVars = ['BD_NOMBRE', 'BD_USER', 'BD_HOST', 'BD_PORT'];
+const requiredEnvVars = ['BD_NOMBRE', 'BD_USER', 'BD_HOST', 'BD_PORT', 'SESSION_SECRET'];
 // BD_PASS es opcional: puede estar vacía si MySQL no tiene contraseña
 const optionalEnvVars = ['BD_PASS'];
 

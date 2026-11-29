@@ -1,4 +1,4 @@
-import { DOMINIO_TEST, limpiarDatosDeTest } from './helpers.js';
+import { DOMINIO_TEST, limpiarDatosDeTest, agenteConCsrf } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -31,10 +31,11 @@ test('GET /viajes/:slug muestra el viaje pedido', async () => {
 
 test('POST /testimoniales válido guarda el testimonio y redirige', async () => {
     const mensaje = `Testimonio de prueba ${Date.now()}`;
-    const res = await request(app)
+    const { agente, token } = await agenteConCsrf(app);
+    const res = await agente
         .post('/testimoniales')
         .type('form')
-        .send({ nombre: 'Test', correo: `alguien${DOMINIO_TEST}`, mensaje });
+        .send({ nombre: 'Test', correo: `alguien${DOMINIO_TEST}`, mensaje, _csrf: token });
 
     assert.equal(res.status, 302);
     assert.equal(res.headers.location, '/testimoniales');

@@ -31,6 +31,7 @@ jobs:
       BD_PASS: agencia
       BD_HOST: 127.0.0.1
       BD_PORT: 3306
+      SESSION_SECRET: clave-de-ejemplo-para-ci
 
     steps:
       - uses: actions/checkout@v4

@@ -1,4 +1,4 @@
-import { DOMINIO_TEST, limpiarDatosDeTest } from './helpers.js';
+import { DOMINIO_TEST, limpiarDatosDeTest, agenteConCsrf } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -11,7 +11,11 @@ after(async () => {
     await db.close();
 });
 
-const enviar = datos => request(app).post('/testimoniales').type('form').send(datos).timeout(3000);
+// Envía el formulario con una sesión válida y su token CSRF
+const enviar = async datos => {
+    const { agente, token } = await agenteConCsrf(app);
+    return agente.post('/testimoniales').type('form').send({ ...datos, _csrf: token }).timeout(3000);
+};
 
 const valido = {
     nombre: 'Test',
@@ -48,8 +52,9 @@ test('POST con mensaje de 500 caracteres se acepta', async () => {
 });
 
 test('POST con campos enviados como array no provoca una excepción', async () => {
-    const res = await request(app).post('/testimoniales').type('form')
-        .send('nombre[]=a&nombre[]=b&correo=x&mensaje=y').timeout(3000);
+    const { agente, token } = await agenteConCsrf(app);
+    const res = await agente.post('/testimoniales').type('form')
+        .send(`nombre[]=a&nombre[]=b&correo=x&mensaje=y&_csrf=${token}`).timeout(3000);
     assert.equal(res.status, 200);
     assert.ok(contarErrores(res.text) >= 1);
 });

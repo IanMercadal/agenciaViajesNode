@@ -32,6 +32,7 @@ services:
       BD_PASS: agencia
       BD_HOST: db
       BD_PORT: 3306
+      SESSION_SECRET: clave-de-ejemplo-solo-para-uso-local
     ports:
       - "${APP_PORT:-4000}:4000"
     depends_on:

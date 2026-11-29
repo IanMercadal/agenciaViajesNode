@@ -8,6 +8,7 @@ process.env.BD_USER ??= 'agencia';
 process.env.BD_PASS ??= 'agencia';
 process.env.BD_HOST ??= '127.0.0.1';
 process.env.BD_PORT ??= '3307';
+process.env.SESSION_SECRET ??= 'clave-de-ejemplo-para-tests';
 
 // Dominio de los correos creados por los tests, para poder limpiarlos
 export const DOMINIO_TEST = '@test.local';
@@ -19,4 +20,18 @@ export async function limpiarDatosDeTest(db) {
     await db.query(`DELETE FROM testimoniales WHERE correo LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE FROM viajes WHERE slug LIKE '${PREFIJO_SLUG_TEST}%'`);
     await db.query(`DELETE FROM usuarios WHERE email LIKE '%${DOMINIO_TEST}'`);
+}
+
+// Agente de supertest con la cookie de sesión y el token CSRF de un formulario.
+// Uso: const { agente, token } = await agenteConCsrf(app);
+//      await agente.post('/ruta').type('form').send({ ...datos, _csrf: token });
+export async function agenteConCsrf(app, rutaFormulario = '/testimoniales') {
+    const { default: request } = await import('supertest');
+    const agente = request.agent(app);
+    const res = await agente.get(rutaFormulario);
+    const token = res.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+    if (!token) {
+        throw new Error(`No se encontró el token CSRF en ${rutaFormulario}`);
+    }
+    return { agente, token };
 }

@@ -1,0 +1,7 @@
+extends ./layout/index
+
+block contenido
+    main.container.mt-5.mb-5.text-center
+        h1= pagina
+        p.mt-4 No tienes permiso para realizar esta acción, o el formulario ha caducado. Recarga la página e inténtalo de nuevo.
+        a.btn.btn-success.px-4.mt-3(href="/") Volver al inicio
