@@ -35,17 +35,13 @@ const guardarTestimonial = async (req,res) => {
             testimoniales
         })
     } else{
-        // Almacenar en bd
-        try {
-            await Testimonial.create({
-                nombre,
-                correo,
-                mensaje
-            });
-            res.redirect('/testimoniales');
-        } catch (error) {
-            console.log(error)
-        }
+        // Almacenar en bd (un error llega al middleware de errores de app.js)
+        await Testimonial.create({
+            nombre,
+            correo,
+            mensaje
+        });
+        res.redirect('/testimoniales');
     }
 }
 

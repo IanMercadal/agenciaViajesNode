@@ -25,18 +25,27 @@ app.use(express.static('./public'));
 // Routers
 app.use('/', router);
 
-// Middleware de errores (SIEMPRE al final)
+// Ruta 404 (ninguna ruta ha respondido)
+app.use((req, res) => {
+    res.status(404).render('404', { pagina: 'Página no encontrada' });
+});
+
+// Middleware de errores (SIEMPRE al final). Express 5 trae aquí también
+// los errores de los controladores async.
 app.use((err, req, res, next) => {
     console.error('❌ Error en una ruta:');
     console.error('   URL    :', req.originalUrl);
     console.error('   Mensaje:', err.message);
     console.error('   Stack  :', err.stack);
-    res.status(500).send('Error interno del servidor');
-});
 
-// Ruta 404
-app.use((req, res) => {
-    res.status(404).send(`Ruta no encontrada: ${req.originalUrl}`);
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    res.status(500).render('500', { pagina: 'Error del servidor' }, (errorVista, html) => {
+        // Si la propia vista falla, respuesta mínima en texto
+        res.send(errorVista ? 'Error interno del servidor' : html);
+    });
 });
 
 export default app;
