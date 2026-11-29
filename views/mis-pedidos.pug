@@ -1,0 +1,46 @@
+extends ./layout/index
+include ./layout/seccion
+include ./layout/iconos
+
+block contenido
+    main
+        section.seccion
+            .container
+                +cabeceraSeccion('tus reservas', pagina, 'h1')
+
+                if aviso
+                    .alert.alert-success.aviso-admin.text-center= aviso
+
+                if pedidos.length
+                    ul.lista-pedidos
+                        each pedido in pedidos
+                            li.tarjeta-pedido
+                                img.tarjeta-pedido__imagen(src=`/img/destinos/${pedido.viaje.imagen}` alt="")
+                                .tarjeta-pedido__cuerpo
+                                    h2.tarjeta-pedido__titulo
+                                        a(href=`/viajes/${pedido.viaje.slug}`)= pedido.viaje.titulo
+                                    ul.tarjeta-viaje__datos
+                                        li(title="Inicio del viaje")
+                                            +iconoDespegue
+                                            span.sr-only Inicio del viaje:
+                                            | #{formatearFecha(pedido.viaje.fecha_ida)}
+                                        li(title="Fin del viaje")
+                                            +iconoAterrizaje
+                                            span.sr-only Fin del viaje:
+                                            | #{formatearFecha(pedido.viaje.fecha_vuelta)}
+                                        li(title="Plazas reservadas")
+                                            +iconoPlazas
+                                            span.sr-only Plazas reservadas:
+                                            | #{textoPlazas(pedido.plazas)}
+                                        li(title="Precio por persona")
+                                            +iconoPrecio
+                                            span.sr-only Precio por persona:
+                                            | #{formatearPrecio(pedido.precio_unitario)} / persona
+                                .tarjeta-pedido__total
+                                    span Total
+                                    strong= formatearPrecio(pedido.total)
+                                    small Reservado el #{formatearFecha(pedido.creado_en)}
+                else
+                    .text-center.mt-4
+                        p Todavía no has reservado ningún viaje.
+                        a.btn.btn-success.llamada-accion__boton(href="/viajes") Ver próximos viajes

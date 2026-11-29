@@ -22,6 +22,8 @@ footer.footer-sitio
                     if usuario
                         if usuario.rol === 'admin'
                             a(href="/admin") Panel de administración
+                        else
+                            a(href="/mis-pedidos") Mis pedidos
                         span.footer-sitio__usuario= usuario.nombre
                     else
                         a(href="/login") Iniciar sesión

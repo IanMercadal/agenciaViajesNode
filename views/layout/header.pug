@@ -23,6 +23,10 @@ header
                                     a.btn-cuenta(href="/admin" class=activo('/admin'))
                                         +iconoPanel
                                         | Panel
+                                else
+                                    a.btn-cuenta(href="/mis-pedidos" class=activo('/mis-pedidos'))
+                                        +iconoMaleta
+                                        | Mis pedidos
                                 span.nav-cuenta__usuario(title=usuario.nombre)
                                     +iconoUsuario
                                     span.nav-cuenta__nombre= usuario.nombre
