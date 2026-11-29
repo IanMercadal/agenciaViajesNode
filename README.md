@@ -10,6 +10,8 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 
 - Listado de destinos de viaje y página de detalle de cada viaje.
 - Sección de testimoniales: los usuarios pueden dejar su opinión, con validación en servidor.
+- Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
+- Zona de administración (`/admin`) accesible sólo para administradores.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -22,6 +24,7 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 | Base de datos | MySQL, Sequelize 6 (ORM) |
 | Frontend | PUG, CSS |
 | Configuración | Dotenv |
+| Sesión y seguridad | cookie-session (cookie firmada), scrypt de `node:crypto`, token CSRF propio |
 | Contenedores | Docker, Docker Compose |
 | Tests | node:test, Supertest, GitHub Actions |
 | Desarrollo | Nodemon |
@@ -42,6 +45,13 @@ Las normas de los datos se aplican en tres capas:
 2. **Modelos** (`models/`): fuente única de las reglas (longitudes, formatos de correo, slug e imagen, importes y plazas) con mensajes en español. Cualquier vía de escritura las cumple.
 3. **Controladores**: convierten la entrada en texto y muestran los errores del modelo en el formulario.
 
+### Seguridad de las cuentas
+
+- Las contraseñas se guardan cifradas con **scrypt** (sal aleatoria, comparación en tiempo constante); nunca en claro.
+- La sesión es una **cookie firmada** (`httpOnly`, `sameSite=lax`) que sólo contiene el id del usuario y el token CSRF. El usuario y su rol se leen de la base de datos en cada petición.
+- Todos los formularios `POST` llevan un **token CSRF**; sin él la petición se rechaza con 403.
+- El registro siempre crea cuentas de `cliente`; el inicio de sesión no revela si un correo está registrado.
+
 Los errores causados por los datos de la petición se responden con 400 (o 413 si el formulario supera los 10 kB) y los fallos del servidor con 500, siempre con una página propia y sin detalles internos.
 
 ## 🐳 Ejecución con Docker (recomendado)
@@ -54,7 +64,16 @@ cd agenciaViajesNode
 docker compose up --build
 ```
 
-La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes (con fechas siempre futuras) y testimoniales de ejemplo.
+La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes (con fechas siempre futuras), testimoniales y usuarios de ejemplo.
+
+### 👥 Usuarios de demostración
+
+| Rol | Correo | Contraseña |
+|-----|--------|------------|
+| Administrador | `admin@agencia.test` | `demo1234` |
+| Cliente | `cliente@agencia.test` | `demo1234` |
+
+> ℹ️ Son cuentas de ejemplo creadas por `db/init.sql`, sólo para uso local. También puedes registrar una cuenta nueva (siempre de cliente).
 
 | Acción | Comando |
 |--------|---------|
@@ -112,6 +131,9 @@ BD_USER=root
 BD_PASS=
 BD_HOST=localhost
 BD_PORT=3306
+
+# Clave para firmar la cookie de sesión (cualquier texto largo y aleatorio)
+SESSION_SECRET=cambia-esta-clave
 ```
 
 > ⚠️ `variables.env` está en el `.gitignore`: no lo subas al repositorio. Si el archivo no existe, la aplicación usa las variables de entorno del sistema.
@@ -148,10 +170,11 @@ agenciaViajesNode/
 ├── config/               # Conexión a la base de datos
 ├── controllers/          # Lógica de las rutas
 ├── db/init.sql           # Esquema y datos de ejemplo
+├── middlewares/          # Sesión, CSRF y control de acceso por rol
 ├── models/               # Modelos de Sequelize
 ├── routes/               # Definición de rutas
 ├── test/                 # Tests de integración y unitarios
-├── utils/                # Formato de fechas y precios
+├── utils/                # Formato, contraseñas y clasificación de errores
 ├── views/                # Plantillas PUG
 ├── public/               # CSS, imágenes y archivos estáticos
 ├── Dockerfile            # Imagen de la aplicación
@@ -164,7 +187,7 @@ agenciaViajesNode/
 ## 🔮 Posibles mejoras
 
 - Pedidos de viajes: sólo los clientes con un pedido podrán escribir una reseña.
-- Panel de administración para gestionar viajes, pedidos y reseñas.
+- Contenido del panel de administración: gestión de viajes, pedidos y reseñas.
 - Mostrar sólo los viajes futuros.
 
 ## 👤 Autor
