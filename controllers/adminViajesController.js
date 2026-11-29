@@ -1,5 +1,6 @@
 import { ValidationError, UniqueConstraintError, ForeignKeyConstraintError } from 'sequelize';
-import { Viaje } from '../models/Viaje.js';
+import db from '../config/db.js';
+import { Viaje, Pedido } from '../models/asociaciones.js';
 import {
     generarSlug, imagenesDisponibles, fechaDesdeFormulario, fechaParaFormulario
 } from '../utils/viajes.js';
@@ -12,7 +13,9 @@ const AVISOS = {
     eliminado: 'Viaje eliminado'
 };
 
-const CAMPOS = ['titulo', 'precio', 'fecha_ida', 'fecha_vuelta', 'imagen', 'descripcion', 'disponibles'];
+// El admin edita la capacidad (plazas totales); las libres (columna disponibles)
+// se calculan al guardar restando las ya vendidas, así nunca se pisa una venta.
+const CAMPOS = ['titulo', 'precio', 'fecha_ida', 'fecha_vuelta', 'imagen', 'descripcion', 'plazas_totales'];
 
 const texto = valor => String(valor ?? '').trim();
 
@@ -30,13 +33,29 @@ const datosParaElModelo = valores => {
         fecha_ida: fechaDesdeFormulario(valores.fecha_ida) ?? nulo(valores.fecha_ida),
         fecha_vuelta: fechaDesdeFormulario(valores.fecha_vuelta) ?? nulo(valores.fecha_vuelta),
         imagen: nulo(valores.imagen),
-        descripcion: nulo(valores.descripcion),
-        disponibles: nulo(valores.disponibles)
+        descripcion: nulo(valores.descripcion)
     };
 };
 
+// Plazas ya vendidas de un viaje (dentro de la transacción si se indica)
+const plazasVendidas = async (viajeId, transaction) =>
+    (await Pedido.sum('plazas', { where: { viaje_id: viajeId }, transaction })) ?? 0;
+
+export const textoVendidas = n => n === 1 ? '1 plaza vendida' : `${n} plazas vendidas`;
+
+// Plazas totales escritas -> { totales } o { error }. No pueden ser menos que las vendidas.
+const leerTotales = (valor, vendidas) => {
+    if (valor === '') return { error: 'Campo obligatorio: las plazas totales' };
+    if (!/^\d+$/.test(valor)) return { error: 'Las plazas totales: debe ser un número entero mayor o igual que 0' };
+    const totales = Number(valor);
+    if (totales < vendidas) {
+        return { error: `Ya hay ${textoVendidas(vendidas)}: la capacidad no puede ser menor` };
+    }
+    return { totales };
+};
+
 // Errores del modelo más las comprobaciones propias del formulario
-const erroresDe = async (viaje, { comprobarSlug }) => {
+const erroresDe = async (viaje, { comprobarSlug, errorTotales }) => {
     const errores = [];
     const camposConError = new Set();
 
@@ -57,15 +76,19 @@ const erroresDe = async (viaje, { comprobarSlug }) => {
     if (viaje.imagen && !camposConError.has('imagen') && !imagenesDisponibles().includes(viaje.imagen)) {
         errores.push({ mensaje: 'La imagen elegida no está disponible' });
     }
+    if (errorTotales) {
+        errores.push({ mensaje: errorTotales });
+    }
     return errores;
 };
 
-const mostrarFormulario = (res, { pagina, accion, valores, errores }) => {
+const mostrarFormulario = (res, { pagina, accion, valores, errores, vendidas = 0 }) => {
     res.render('admin/viaje-form', {
         pagina,
         accion,
         valores,
         errores,
+        vendidas,
         imagenes: imagenesDisponibles()
     });
 };
@@ -86,16 +109,18 @@ export const formularioNuevo = (req, res) => {
     mostrarFormulario(res, {
         pagina: 'Nuevo viaje',
         accion: '/admin/viajes/nuevo',
-        valores: { disponibles: '0' }
+        valores: { plazas_totales: '0' }
     });
 };
 
 export const crear = async (req, res) => {
     const valores = valoresDelFormulario(req.body);
     const datos = datosParaElModelo(valores);
-    const viaje = Viaje.build({ ...datos, slug: generarSlug(datos.titulo) });
+    // Un viaje nuevo no tiene pedidos: todas sus plazas están libres
+    const { totales, error: errorTotales } = leerTotales(valores.plazas_totales, 0);
+    const viaje = Viaje.build({ ...datos, disponibles: totales ?? 0, slug: generarSlug(datos.titulo) });
 
-    const errores = await erroresDe(viaje, { comprobarSlug: true });
+    const errores = await erroresDe(viaje, { comprobarSlug: true, errorTotales });
     const repintar = listaErrores => mostrarFormulario(res, {
         pagina: 'Nuevo viaje', accion: '/admin/viajes/nuevo', valores, errores: listaErrores
     });
@@ -117,48 +142,67 @@ export const crear = async (req, res) => {
 // ── Edición y borrado ──
 
 // Sólo ids numéricos; cualquier otro valor o un id inexistente -> null (404)
-const buscarViaje = id => /^\d+$/.test(String(id)) ? Viaje.findByPk(Number(id)) : null;
+const idValido = id => /^\d+$/.test(String(id));
+const buscarViaje = id => idValido(id) ? Viaje.findByPk(Number(id)) : null;
 
-const valoresDeViaje = viaje => ({
+const valoresDeViaje = (viaje, vendidas) => ({
     titulo: viaje.titulo,
     precio: String(viaje.precio),
     fecha_ida: fechaParaFormulario(viaje.fecha_ida),
     fecha_vuelta: fechaParaFormulario(viaje.fecha_vuelta),
     imagen: viaje.imagen,
     descripcion: viaje.descripcion,
-    disponibles: String(viaje.disponibles)
+    plazas_totales: String(viaje.disponibles + vendidas)
 });
 
 export const formularioEditar = async (req, res, next) => {
     const viaje = await buscarViaje(req.params.id);
     if (!viaje) return next();
 
+    const vendidas = await plazasVendidas(viaje.id);
     mostrarFormulario(res, {
         pagina: 'Editar viaje',
         accion: `/admin/viajes/${viaje.id}/editar`,
-        valores: valoresDeViaje(viaje)
+        valores: valoresDeViaje(viaje, vendidas),
+        vendidas
     });
 };
 
+// Guardar la edición. Todo ocurre en una transacción con el viaje bloqueado
+// (SELECT ... FOR UPDATE), igual que en las reservas: las plazas vendidas se
+// cuentan en ese momento y las libres quedan como totales - vendidas. Así un
+// formulario abierto antes de una reserva no devuelve las plazas ya vendidas.
 export const actualizar = async (req, res, next) => {
-    const viaje = await buscarViaje(req.params.id);
-    if (!viaje) return next();
-
-    // El slug no cambia al editar, para no romper los enlaces a la ficha
+    if (!idValido(req.params.id)) return next();
     const valores = valoresDelFormulario(req.body);
-    viaje.set(datosParaElModelo(valores));
 
-    const errores = await erroresDe(viaje, { comprobarSlug: false });
+    const resultado = await db.transaction(async transaction => {
+        const viaje = await Viaje.findByPk(Number(req.params.id), { lock: transaction.LOCK.UPDATE, transaction });
+        if (!viaje) return null;
+
+        const vendidas = await plazasVendidas(viaje.id, transaction);
+        const { totales, error: errorTotales } = leerTotales(valores.plazas_totales, vendidas);
+
+        // El slug no cambia al editar, para no romper los enlaces a la ficha
+        viaje.set(datosParaElModelo(valores));
+        if (totales !== undefined) viaje.disponibles = totales - vendidas;
+
+        const errores = await erroresDe(viaje, { comprobarSlug: false, errorTotales });
+        if (errores.length === 0) await viaje.save({ transaction });
+        return { viaje, vendidas, errores };
+    });
+
+    if (!resultado) return next();
+    const { viaje, vendidas, errores } = resultado;
     if (errores.length > 0) {
         return mostrarFormulario(res, {
             pagina: 'Editar viaje',
             accion: `/admin/viajes/${viaje.id}/editar`,
             valores,
-            errores
+            errores,
+            vendidas
         });
     }
-
-    await viaje.save();
     res.redirect('/admin/viajes?ok=editado');
 };
 

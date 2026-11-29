@@ -19,7 +19,7 @@ const viajeValido = (titulo = 'Test Viaje a Japón') => ({
     fecha_vuelta: '2031-04-12T21:30',
     imagen: 'destinos_roma.jpg',
     descripcion: 'Un recorrido de prueba por ciudades y templos.',
-    disponibles: '15'
+    plazas_totales: '15'
 });
 
 const errores = html => [...html.matchAll(/alert-danger text-center">([^<]+)</g)].map(m => m[1]);
@@ -95,7 +95,7 @@ test('un alta con todos los campos vacíos muestra un error por campo y no guard
     const res = await crear({});
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
-    for (const campo of ['el título', 'el precio', 'la fecha de inicio', 'la fecha de fin', 'el nombre de la imagen', 'la descripción', 'las plazas disponibles']) {
+    for (const campo of ['el título', 'el precio', 'la fecha de inicio', 'la fecha de fin', 'el nombre de la imagen', 'la descripción', 'las plazas totales']) {
         assert.ok(mensajes.includes(`Campo obligatorio: ${campo}`), `${campo}: ${mensajes.join(' | ')}`);
     }
     assert.equal(await Viaje.count(), antes);
@@ -178,11 +178,11 @@ test('una edición no válida muestra los errores y no cambia la base de datos',
     const viaje = await crearViajeDePrueba('Test Sin cambios');
     const { agente, token } = await comoAdmin();
     const res = await agente.post(`/admin/viajes/${viaje.id}/editar`).type('form')
-        .send({ ...viajeValido('Test Sin cambios'), disponibles: '-1', titulo: '', _csrf: token });
+        .send({ ...viajeValido('Test Sin cambios'), plazas_totales: '-1', titulo: '', _csrf: token });
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
     assert.ok(mensajes.includes('Campo obligatorio: el título'), mensajes.join(' | '));
-    assert.ok(mensajes.some(m => /plazas disponibles: debe ser un número entero/.test(m)), mensajes.join(' | '));
+    assert.ok(mensajes.includes('Las plazas totales: debe ser un número entero mayor o igual que 0'), mensajes.join(' | '));
 
     await viaje.reload();
     assert.equal(viaje.titulo, 'Test Sin cambios');
