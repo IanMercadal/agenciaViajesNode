@@ -11,7 +11,7 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 - Listado de destinos de viaje y página de detalle de cada viaje.
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
 - **Reservas**: los clientes reservan de 1 a 10 plazas desde la ficha del viaje (pago simulado) y las consultan en **Mis pedidos**. No se pueden reservar viajes que ya han salido.
-- **Reseñas verificadas**: sólo quien ha reservado puede opinar, una vez por pedido, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
+- **Reseñas verificadas**: sólo quien ha reservado puede opinar, una vez por viaje aunque tenga varios pedidos, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
 - Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado con plazas libres y vendidas, alta, edición y borrado), **listado de pedidos** y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
@@ -42,7 +42,7 @@ El proyecto sigue el patrón **MVC**:
 
 Las normas de los datos se aplican en tres capas:
 
-1. **Base de datos** (`db/init.sql`): tipos, campos obligatorios, `slug` único, una reseña por pedido y restricciones `CHECK` (la vuelta es posterior a la ida, el precio no es negativo y la puntuación va de 1 a 5). Es la última barrera.
+1. **Base de datos** (`db/init.sql`): tipos, campos obligatorios, `slug` único, una reseña por cliente y viaje y restricciones `CHECK` (la vuelta es posterior a la ida, el precio no es negativo y la puntuación va de 1 a 5). Es la última barrera.
 2. **Modelos** (`models/`): fuente única de las reglas (longitudes, formatos de correo, slug e imagen, importes, plazas y puntuación) con mensajes en español. Cualquier vía de escritura las cumple.
 3. **Controladores**: convierten la entrada en texto y muestran los errores del modelo en el formulario.
 
@@ -57,7 +57,7 @@ Las normas de los datos se aplican en tres capas:
 
 La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: el viaje se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar viajes o usuarios con pedidos. Desde el panel, el administrador edita la **capacidad** del viaje y no las plazas libres: al guardar, con el viaje también bloqueado, las libres se recalculan como capacidad menos plazas vendidas en ese momento, así un formulario abierto antes de una reserva no puede devolver plazas ya vendidas.
 
-Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) y la clave única de `pedido_id` garantiza una reseña por pedido aunque el formulario se envíe dos veces a la vez.
+Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) y la clave única `(usuario_id, viaje_id)` garantiza una reseña por cliente y viaje, aunque tenga varios pedidos del mismo viaje o envíe el formulario dos veces a la vez. Así nadie puede inflar o hundir la media de un viaje.
 
 Los errores causados por los datos de la petición se responden con 400 (o 413 si el formulario supera los 10 kB) y los fallos del servidor con 500, siempre con una página propia y sin detalles internos.
 
