@@ -4,16 +4,20 @@ import { UMBRAL_POCAS_PLAZAS } from '../utils/formato.js';
 import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE } from '../models/Pedido.js';
 import { plazasDelCliente } from '../servicios/reservas.js';
 import { viajesEnVenta, salidasFuturas, SALIDA_FUTURA } from '../servicios/catalogo.js';
+import { leerPagina, paginar, consultaPaginada } from '../utils/paginacion.js';
+
+// Elementos por página de los listados públicos
+export const POR_PAGINA = { viajes: 9, testimoniales: 9 };
 
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
 
-// Reseñas con su viaje, las más recientes primero
-const resenasRecientes = limit => Testimonial.findAll({
+// Reseñas con su viaje, las más recientes primero (el id desempata: orden estable)
+const CONSULTA_RESENAS = {
     include: [{ model: Viaje, as: 'viaje', attributes: ['titulo', 'slug'] }],
-    order: [['creado_en', 'DESC'], ['id', 'DESC']],
-    limit
-});
+    order: [['creado_en', 'DESC'], ['id', 'DESC']]
+};
+const resenasRecientes = limit => Testimonial.findAll({ ...CONSULTA_RESENAS, limit });
 
 const paginaInicio = async (req, res) => {
     // Los 3 viajes con la salida más próxima y las 3 últimas reseñas, en paralelo
@@ -48,19 +52,29 @@ const paginaNosotros = async (req, res) => {
     });
 };
 
+// El catálogo se ordena en memoria por la próxima salida (servicios/catalogo.js),
+// así que se pagina con slice: correcto con decenas de viajes; con miles habría
+// que ordenar y paginar en SQL.
 const paginaViajes = async (req, res) => {
+    const todos = await viajesEnVenta();
+    const paginacion = paginar({ total: todos.length, pagina: leerPagina(req.query.pagina), porPagina: POR_PAGINA.viajes });
+
     res.render('viajes', {
         pagina: 'Próximos Viajes',
-        viajes: await viajesEnVenta()
+        viajes: todos.slice(paginacion.offset, paginacion.offset + paginacion.limit),
+        paginacion
     });
 };
 
 const paginaTestimoniales = async (req, res) => {
-    const testimoniales = await resenasRecientes();
+    const { filas: testimoniales, paginacion } = await consultaPaginada(Testimonial, CONSULTA_RESENAS, {
+        pagina: leerPagina(req.query.pagina), porPagina: POR_PAGINA.testimoniales
+    });
 
     res.render('testimoniales', {
         pagina: 'Testimoniales',
-        testimoniales
+        testimoniales,
+        paginacion
     });
 };
 

@@ -1,4 +1,5 @@
 extends ./layout/index
+include ./layout/paginacion
 
 block contenido
     main.container.mt-5
@@ -6,6 +7,7 @@ block contenido
 
         blockquote.text-center Lee sobre nuestros clientes y sus experiencias
         include ./layout/bloque_testimoniales
+        +paginacion(paginacion)
 
         //- Solo reseña quien ha reservado: desde "Mis pedidos", una por pedido
         if !usuario || usuario.rol === 'cliente'

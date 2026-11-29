@@ -1136,3 +1136,52 @@ header .nav .btn-cuenta--contorno:hover,
         grid-column: 1 / -1;
     }
 }
+
+/* ── Paginación ── */
+.paginacion {
+    margin: 1.5rem 0 2.5rem;
+}
+.paginacion__lista {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.paginacion__enlace,
+.paginacion__hueco {
+    display: inline-block;
+    min-width: 2.4rem;
+    padding: .35rem .7rem;
+    font-weight: 700;
+    text-align: center;
+    border-radius: .6rem;
+}
+.paginacion__enlace {
+    color: #0E7F93;
+    border: 2px solid #15B9D5;
+}
+.paginacion__enlace:hover,
+.paginacion__enlace:focus {
+    color: white;
+    background-color: #15B9D5;
+    text-decoration: none;
+}
+.paginacion__enlace--actual,
+.paginacion__enlace--actual:hover,
+.paginacion__enlace--actual:focus {
+    color: white;
+    background-color: #DC135F;
+    border-color: #DC135F;
+}
+.paginacion__enlace--inactivo,
+.paginacion__enlace--inactivo:hover {
+    color: #aaa;
+    background: none;
+    border-color: #ddd;
+}
+.paginacion__hueco {
+    color: #777;
+}

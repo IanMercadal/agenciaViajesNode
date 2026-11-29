@@ -1,0 +1,25 @@
+//- Paginador: enlaces normales (?pagina=N), sin JavaScript. No aparece con una sola página.
+//- La página 1 enlaza a la ruta sin parámetro, para que sólo tenga una URL.
+mixin paginacion(p)
+    if p && p.totalPaginas > 1
+        - const enlace = n => n === 1 ? rutaActual : `${rutaActual}?pagina=${n}`
+        nav.paginacion(aria-label="Paginación")
+            ul.paginacion__lista
+                li
+                    if p.hayAnterior
+                        a.paginacion__enlace(href=enlace(p.pagina - 1) rel="prev") ‹ Anterior
+                    else
+                        span.paginacion__enlace.paginacion__enlace--inactivo ‹ Anterior
+                each n in p.numeros
+                    li
+                        if n === null
+                            span.paginacion__hueco(aria-hidden="true") …
+                        else if n === p.pagina
+                            a.paginacion__enlace.paginacion__enlace--actual(href=enlace(n) aria-current="page" aria-label=`Página ${n}`)= n
+                        else
+                            a.paginacion__enlace(href=enlace(n) aria-label=`Página ${n}`)= n
+                li
+                    if p.haySiguiente
+                        a.paginacion__enlace(href=enlace(p.pagina + 1) rel="next") Siguiente ›
+                    else
+                        span.paginacion__enlace.paginacion__enlace--inactivo Siguiente ›

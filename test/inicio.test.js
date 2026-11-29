@@ -56,8 +56,8 @@ test('las tarjetas usan rutas absolutas y texto alternativo', async () => {
 });
 
 test('las tarjetas de testimonio muestran las iniciales y el nombre del autor', async () => {
-    // La reseña más reciente del seed sale en el inicio; la más antigua, sólo en /testimoniales
-    for (const [ruta, siglas, nombre] of [['/', 'CR', 'Cristóbal Ramos'], ['/testimoniales', 'LG', 'Laura Gómez']]) {
+    // La reseña más reciente del seed sale en el inicio; la más antigua, en la última página de /testimoniales
+    for (const [ruta, siglas, nombre] of [['/', 'CR', 'Cristóbal Ramos'], ['/testimoniales?pagina=999', 'LG', 'Laura Gómez']]) {
         const html = (await request(app).get(ruta)).text;
         assert.ok(html.includes(`<footer class="tarjeta-testimonio__autor"><span class="tarjeta-testimonio__iniciales" aria-hidden="true">${siglas}</span><cite>${nombre}</cite></footer>`), ruta);
         assert.ok(!html.includes('blockquote-footer'), ruta);

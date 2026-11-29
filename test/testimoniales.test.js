@@ -15,10 +15,11 @@ after(async () => {
 
 const tarjetas = html => (html.match(/tarjeta-testimonio"/g) ?? []).length;
 
-test('la página muestra las 30 reseñas de demostración y ningún formulario', async () => {
+test('la página muestra las reseñas de 9 en 9 y ningún formulario', async () => {
     const res = await request(app).get('/testimoniales');
     assert.equal(res.status, 200);
-    assert.equal(tarjetas(res.text), 30);
+    assert.equal(tarjetas(res.text), 9);
+    assert.match(res.text, /<nav class="paginacion" aria-label="Paginación">/);
     assert.ok(!res.text.includes('action="/testimoniales"'), 'no queda el formulario público');
     assert.ok(!/name="correo"/.test(res.text));
 });
@@ -43,8 +44,9 @@ test('el admin no ve la invitación a reseñar', async () => {
 
 test('cada reseña muestra sus estrellas y enlaza a su viaje', async () => {
     const html = (await request(app).get('/testimoniales')).text;
-    assert.equal((html.match(/class="estrellas" role="img" aria-label="[1-5] de 5 estrellas"/g) ?? []).length, 30);
-    assert.match(html, /<a class="tarjeta-testimonio__viaje" href="\/viajes\/viaje-a-canada">Viaje a Canadá<\/a>/);
+    assert.equal((html.match(/class="estrellas" role="img" aria-label="[1-5] de 5 estrellas"/g) ?? []).length, 9);
+    // Las más recientes de demostración son las de Roma
+    assert.match(html, /<a class="tarjeta-testimonio__viaje" href="\/viajes\/viaje-a-roma">Viaje a Roma<\/a>/);
     assert.ok(!html.includes('Cliente verificado'), 'las de demostración no van verificadas');
 });
 
