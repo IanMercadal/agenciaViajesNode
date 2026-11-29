@@ -634,3 +634,122 @@ header .nav .btn-cuenta--contorno:hover,
         text-align: left;
     }
 }
+
+/* ── Ficha de viaje ── */
+.ruta-navegacion ol {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: .95rem;
+}
+.ruta-navegacion li {
+    color: #0E7F93;
+}
+.ruta-navegacion li + li::before {
+    content: '›';
+    margin: 0 .5rem;
+    color: #0E7F93;
+}
+.ruta-navegacion a {
+    color: #0E7F93;
+}
+.ruta-navegacion [aria-current="page"] {
+    color: #DC135F;
+    font-weight: 700;
+}
+
+.ficha-foto {
+    position: relative;
+}
+.ficha-foto img {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    object-fit: cover;
+    border-radius: .8rem;
+}
+.ficha-foto__aviso {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    background-color: white;
+    color: #DC135F;
+    font-weight: 700;
+    font-size: .9rem;
+    border-radius: 2rem;
+    padding: .3rem .9rem;
+}
+
+.ficha-resumen {
+    border: 1px solid #dee2e6;
+    border-radius: .8rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+.ficha-resumen__precio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #eee;
+}
+.ficha-resumen__precio strong {
+    font-family: 'Staatliches', cursive;
+    font-weight: normal;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: #DC135F;
+}
+.ficha-resumen__precio span {
+    color: #666;
+    font-size: .95rem;
+}
+.ficha-resumen__datos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.25rem;
+}
+.ficha-resumen__datos li {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-size: 1rem;
+}
+.ficha-resumen__datos .icono {
+    color: #DC135F;
+    width: 24px;
+    height: 24px;
+}
+.ficha-resumen__datos small {
+    display: block;
+    color: #777;
+    font-size: .8rem;
+    line-height: 1.2;
+}
+.ficha-resumen__aviso {
+    margin: 0;
+    padding: .6rem 1rem;
+    border-radius: .5rem;
+    background-color: #E8F8FB;
+    color: #0E7F93;
+    font-size: .95rem;
+    text-align: center;
+}
+.seccion p.ficha-descripcion {
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+@media (max-width: 767.98px) {
+    .ficha-foto img {
+        max-height: 300px;
+    }
+}

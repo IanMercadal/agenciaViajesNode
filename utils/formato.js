@@ -55,3 +55,6 @@ export const iniciales = nombre => String(nombre ?? '')
     .slice(0, 2)
     .map(parte => parte[0].toUpperCase())
     .join('');
+
+// A partir de cuántas plazas (o menos) se avisa en la ficha de que quedan pocas
+export const UMBRAL_POCAS_PLAZAS = 5;

@@ -1,5 +1,7 @@
 import {Viaje} from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
+import { Op } from 'sequelize';
+import { UMBRAL_POCAS_PLAZAS } from '../utils/formato.js';
 
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
@@ -66,7 +68,15 @@ const paginaDetalleViaje = async (req, res, next) => {
 
     const {slug} = req.params;
 
-    const viaje = await Viaje.findOne({where : {slug}});
+    // El viaje y hasta 3 destinos más para "Otros destinos", en paralelo
+    const [viaje, otrosViajes] = await Promise.all([
+        Viaje.findOne({ where: { slug } }),
+        Viaje.findAll({
+            where: { slug: { [Op.ne]: slug } },
+            order: [['fecha_ida', 'ASC']],
+            limit: 3
+        })
+    ]);
 
     // Slug inexistente -> 404
     if (!viaje) {
@@ -74,9 +84,11 @@ const paginaDetalleViaje = async (req, res, next) => {
     }
 
     res.render('viaje', {
-        pagina: 'Información Viaje',
+        pagina: viaje.titulo, // título de la pestaña
         viaje,
-        imagenGrande: nombreImagenGrande(viaje.imagen)
+        imagenGrande: nombreImagenGrande(viaje.imagen),
+        pocasPlazas: viaje.disponibles <= UMBRAL_POCAS_PLAZAS,
+        otrosViajes
     })
 }
 
