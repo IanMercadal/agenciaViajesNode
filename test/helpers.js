@@ -18,4 +18,5 @@ export const PREFIJO_SLUG_TEST = 'test-';
 export async function limpiarDatosDeTest(db) {
     await db.query(`DELETE FROM testimoniales WHERE correo LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE FROM viajes WHERE slug LIKE '${PREFIJO_SLUG_TEST}%'`);
+    await db.query(`DELETE FROM usuarios WHERE email LIKE '%${DOMINIO_TEST}'`);
 }

@@ -13,6 +13,7 @@ USE agencia_viajes;
 --    (testimoniales primero por si en el futuro tiene claves ajenas)
 DROP TABLE IF EXISTS testimoniales;
 DROP TABLE IF EXISTS viajes;
+DROP TABLE IF EXISTS usuarios;
 
 -- 4. Crear tabla viajes
 CREATE TABLE viajes (
@@ -39,6 +40,17 @@ CREATE TABLE testimoniales (
     mensaje    VARCHAR(500) NOT NULL,
     creado_en  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY ix_testimoniales_creado_en (creado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Crear tabla usuarios (password_hash: scrypt$<sal>$<hash>, ver utils/password.js)
+CREATE TABLE usuarios (
+    id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nombre         VARCHAR(60)  NOT NULL,
+    email          VARCHAR(254) NOT NULL,
+    password_hash  VARCHAR(255) NOT NULL,
+    rol            ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente',
+    creado_en      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY ux_usuarios_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Fechas relativas al día en que se ejecuta el script: los viajes siempre son futuros
@@ -95,3 +107,8 @@ INSERT INTO testimoniales (nombre, correo, mensaje, creado_en) VALUES
 ('Bruno Morales', 'bruno.morales@example.com', 'El Vaticano y la Capilla Sixtina son imperdibles. Excelente viaje.', NOW() - INTERVAL 9 DAY),
 ('Renata Luna', 'renata.luna@example.com', 'Roma enamora. Caminar por sus calles es retroceder en el tiempo.', NOW() - INTERVAL 6 DAY),
 ('Cristóbal Ramos', 'cristobal.ramos@example.com', 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
+
+-- Usuarios de demostración (sólo para uso local). Contraseña de ambos: demo1234
+INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES
+('Administración', 'admin@agencia.test', 'scrypt$868758e273a30dff63bd286dfe58be42$af17df9cae8e9577c68a8bb99d5936a3bd3474d174e284f8c7706b889bd05df47eb24f427d9b3a43d63a30f9788a357cd157d0ee2465a34a5f56bdea1c9004aa', 'admin'),
+('Cliente Demo', 'cliente@agencia.test', 'scrypt$2eded910ec36cb6e1c165c8536bd5c9b$8a7f98e4cefc9000750ce38f7c510604ec7578fbba26df915cded52a2f5adb2903801a00549e2110f1f4333a3c1870709896c9a171ad90d3b3dc693b3b9930a8', 'cliente');

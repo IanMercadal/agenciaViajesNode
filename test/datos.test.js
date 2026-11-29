@@ -6,6 +6,7 @@ import { Op } from 'sequelize';
 import db from '../config/db.js';
 import { Viaje } from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
+import { Usuario } from '../models/Usuario.js';
 import { nombreImagenGrande } from '../controllers/paginasController.js';
 
 // Auditoría: los datos de ejemplo de db/init.sql cumplen las reglas de los modelos.
@@ -37,6 +38,12 @@ test('todos los testimonios cumplen las reglas del modelo', async () => {
     const testimonios = await Testimonial.findAll({ where: { correo: { [Op.notLike]: `%${DOMINIO_TEST}` } } });
     assert.ok(testimonios.length > 0, 'hay testimonios que auditar');
     assert.deepEqual(await fallosDeValidacion(testimonios), []);
+});
+
+test('todos los usuarios cumplen las reglas del modelo', async () => {
+    const usuarios = await Usuario.findAll({ where: { email: { [Op.notLike]: `%${DOMINIO_TEST}` } } });
+    assert.ok(usuarios.length > 0, 'hay usuarios que auditar');
+    assert.deepEqual(await fallosDeValidacion(usuarios), []);
 });
 
 test('cada viaje tiene su imagen y su versión grande en public/img/destinos', async () => {
