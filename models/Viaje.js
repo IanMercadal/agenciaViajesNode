@@ -21,12 +21,12 @@ export const Viaje = db.define('viajes', {
     fecha_ida: {
         type: DataTypes.DATE,
         allowNull: false,
-        validate: reglas('La fecha de ida', fecha('La fecha de ida'))
+        validate: reglas('La fecha de inicio', fecha('La fecha de inicio'))
     },
     fecha_vuelta: {
         type: DataTypes.DATE,
         allowNull: false,
-        validate: reglas('La fecha de vuelta', fecha('La fecha de vuelta'))
+        validate: reglas('La fecha de fin', fecha('La fecha de fin'))
     },
     imagen: {
         type: DataTypes.STRING(255),
@@ -56,7 +56,7 @@ export const Viaje = db.define('viajes', {
         fechasCoherentes() {
             if (this.fecha_ida && this.fecha_vuelta &&
                 new Date(this.fecha_vuelta) <= new Date(this.fecha_ida)) {
-                throw new Error('La fecha de vuelta debe ser posterior a la de ida');
+                throw new Error('La fecha de fin del viaje debe ser posterior a la de inicio');
             }
         }
     }

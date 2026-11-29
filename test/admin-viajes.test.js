@@ -95,7 +95,7 @@ test('un alta con todos los campos vacíos muestra un error por campo y no guard
     const res = await crear({});
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
-    for (const campo of ['el título', 'el precio', 'la fecha de ida', 'la fecha de vuelta', 'el nombre de la imagen', 'la descripción', 'las plazas disponibles']) {
+    for (const campo of ['el título', 'el precio', 'la fecha de inicio', 'la fecha de fin', 'el nombre de la imagen', 'la descripción', 'las plazas disponibles']) {
         assert.ok(mensajes.includes(`Campo obligatorio: ${campo}`), `${campo}: ${mensajes.join(' | ')}`);
     }
     assert.equal(await Viaje.count(), antes);
@@ -111,7 +111,7 @@ test('un alta con datos no válidos muestra los errores y conserva lo escrito', 
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
     assert.ok(mensajes.some(m => /El precio debe ser un importe/.test(m)), mensajes.join(' | '));
-    assert.ok(mensajes.some(m => /posterior a la de ida/.test(m)), mensajes.join(' | '));
+    assert.ok(mensajes.some(m => /posterior a la de inicio/.test(m)), mensajes.join(' | '));
     assert.ok(mensajes.includes('La imagen elegida no está disponible'), mensajes.join(' | '));
     assert.match(res.text, /value="Test Datos malos"/);
     assert.equal(await Viaje.count({ where: { titulo: 'Test Datos malos' } }), 0);
