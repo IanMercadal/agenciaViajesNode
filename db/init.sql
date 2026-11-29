@@ -64,20 +64,21 @@ CREATE TABLE pedidos (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. Crear tabla testimoniales (reseñas). Las escritas por un cliente llevan su
---    pedido (una por pedido); las de demostración no. Borrar un viaje borra sus reseñas.
+--    usuario (una por cliente y viaje; para escribirla debe haber reservado ese
+--    viaje); las de demostración no. Borrar un viaje borra sus reseñas.
 CREATE TABLE testimoniales (
     id          INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
     viaje_id    INT UNSIGNED     NOT NULL,
-    pedido_id   INT UNSIGNED     NULL,
+    usuario_id  INT UNSIGNED     NULL,
     nombre      VARCHAR(60)      NOT NULL,
     puntuacion  TINYINT UNSIGNED NOT NULL,
     mensaje     VARCHAR(500)     NOT NULL,
     creado_en   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY ux_testimoniales_pedido (pedido_id),
+    UNIQUE KEY ux_testimoniales_cliente_viaje (usuario_id, viaje_id),
     KEY ix_testimoniales_viaje (viaje_id, creado_en),
     KEY ix_testimoniales_creado_en (creado_en),
     CONSTRAINT fk_testimoniales_viaje  FOREIGN KEY (viaje_id)  REFERENCES viajes(id)  ON DELETE CASCADE,
-    CONSTRAINT fk_testimoniales_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_testimoniales_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT,
     CONSTRAINT ck_testimoniales_puntuacion CHECK (puntuacion BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -92,7 +93,7 @@ VALUES
 ('Viaje a Río de Janeiro', 31000, TIMESTAMP(CURDATE() + INTERVAL 140 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 148 DAY, '21:00:00'), 'destinos_rio.jpg', 'Descubre la energía y el encanto de Río de Janeiro, una ciudad donde las playas, la música y la naturaleza crean una combinación espectacular. Disfruta de Copacabana e Ipanema, contempla las vistas desde el Cristo Redentor y déjate llevar por el ritmo de la samba. Un destino lleno de color, alegría y paisajes inolvidables.', 20, 'viaje-a-rio'),
 ('Viaje a Roma', 37000, TIMESTAMP(CURDATE() + INTERVAL 170 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 177 DAY, '15:00:00'), 'destinos_roma.jpg', 'Viaja al corazón de la historia con Roma, una ciudad que enamora por su arte, arquitectura y tradición. Explora el Coliseo, la Fontana di Trevi, el Vaticano y sus encantadoras plazas. Pasea por sus calles llenas de historia, disfruta de una auténtica pizza italiana y déjate sorprender por la belleza de una ciudad donde cada rincón cuenta una historia.', 14, 'viaje-a-roma');
 
--- Reseñas de demostración: sin pedido, cada una de su viaje y con una puntuación
+-- Reseñas de demostración: sin usuario, cada una de su viaje y con una puntuación
 -- aleatoria de 3 a 5 estrellas. creado_en escalonado para tener un orden estable.
 SET @canada = (SELECT id FROM viajes WHERE slug = 'viaje-a-canada');
 SET @grecia = (SELECT id FROM viajes WHERE slug = 'viaje-a-grecia');

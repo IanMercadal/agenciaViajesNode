@@ -5,7 +5,7 @@ import request from 'supertest';
 import app from '../app.js';
 import db from '../config/db.js';
 import { Viaje, Usuario, Pedido, Testimonial } from '../models/asociaciones.js';
-import { pedidoDelCliente } from '../servicios/resenas.js';
+import { pedidoDelCliente, resenaDelCliente } from '../servicios/resenas.js';
 
 after(async () => {
     await limpiarDatosDeTest(db);
@@ -25,19 +25,19 @@ const crearResena = async () => {
     });
     const pedido = await Pedido.create({ usuario_id: cliente.id, viaje_id: viaje.id, plazas: 1, precio_unitario: 600, total: 600 });
     const resena = await Testimonial.create({
-        viaje_id: viaje.id, pedido_id: pedido.id, nombre: cliente.nombre, puntuacion: 1, mensaje: `Reseña de prueba para moderar ${Date.now()}.`
+        viaje_id: viaje.id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 1, mensaje: `Reseña de prueba para moderar ${Date.now()}.`
     });
     return { cliente, pedido, resena };
 };
 
 test('el admin ve todas las reseñas con autor, viaje, estrellas y si están verificadas', async () => {
-    const { resena, pedido } = await crearResena();
+    const { resena } = await crearResena();
     const { agente } = await comoAdmin();
     const res = await agente.get('/admin/resenas');
     assert.equal(res.status, 200);
     assert.equal((res.text.match(/action="\/admin\/resenas\/\d+\/eliminar"/g) ?? []).length, await Testimonial.count());
     assert.match(res.text, /Laura Gómez<br><small class="text-muted">Demostración<\/small>/);
-    assert.ok(res.text.includes(`Verificada · pedido nº ${pedido.id}`));
+    assert.ok(res.text.includes(`Verificada · cliente@agencia.test`));
     assert.match(res.text, /aria-label="1 de 5 estrellas"/);
     assert.ok(res.text.includes(`action="/admin/resenas/${resena.id}/eliminar"`));
 });
@@ -58,7 +58,7 @@ test('borrar una reseña: aviso, desaparece de la web y el pedido se puede volve
     assert.ok(!(await request(app).get('/testimoniales')).text.includes(resena.mensaje));
 
     const deNuevo = await pedidoDelCliente(cliente, pedido.id);
-    assert.equal(deNuevo.resena, null);
+    assert.equal(await resenaDelCliente(cliente, deNuevo.viaje_id), null);
 });
 
 test('una reseña inexistente o un id raro dan 404', async () => {

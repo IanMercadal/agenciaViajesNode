@@ -70,7 +70,7 @@ test('un cliente publica su reseña: aviso, estrellas en Mis pedidos y sin volve
     assert.equal(res.status, 302);
     assert.equal(res.headers.location, '/mis-pedidos?ok=resena');
 
-    const resena = await Testimonial.findOne({ where: { pedido_id: pedido.id } });
+    const resena = await Testimonial.findOne({ where: { viaje_id: pedido.viaje_id } });
     assert.equal(resena.puntuacion, 4);
     assert.equal(resena.mensaje, 'Un viaje estupendo, repetiremos.');
     assert.equal(resena.nombre, 'Cliente Demo');
@@ -93,8 +93,8 @@ test('un segundo envío del mismo pedido se rechaza con el motivo', async () => 
     await agente.post(ruta(pedido)).type('form').send(datos);
     const res = await agente.post(ruta(pedido)).type('form').send({ ...datos, mensaje: 'Segunda reseña del pedido.' });
     assert.equal(res.status, 200);
-    assert.match(res.text, /Ya has reseñado este pedido/);
-    assert.equal(await Testimonial.count({ where: { pedido_id: pedido.id } }), 1);
+    assert.match(res.text, /Ya has reseñado este viaje/);
+    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viaje_id } }), 1);
 });
 
 test('con datos no válidos repinta el formulario con los errores y lo escrito', async () => {
@@ -112,7 +112,7 @@ test('con datos no válidos repinta el formulario con los errores y lo escrito',
     const conArrays = await agente.post(ruta(pedido)).type('form')
         .send(`puntuacion[]=4&puntuacion[]=5&mensaje=Mensaje%20largo%20de%20prueba&_csrf=${token}`);
     assert.equal(conArrays.status, 200);
-    assert.equal(await Testimonial.count({ where: { pedido_id: pedido.id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viaje_id } }), 0);
 });
 
 test('la puntuación elegida se conserva al repintar el formulario', async () => {
@@ -128,7 +128,7 @@ test('el pedido de otro cliente, uno inexistente o un id raro dan 404', async ()
     assert.equal((await agente.get(ruta(ajeno))).status, 404);
     const post = await agente.post(ruta(ajeno)).type('form').send({ puntuacion: '1', mensaje: 'Intento de reseña ajena.', _csrf: token });
     assert.equal(post.status, 404);
-    assert.equal(await Testimonial.count({ where: { pedido_id: ajeno.id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: ajeno.viaje_id } }), 0);
     assert.equal((await agente.get('/mis-pedidos/999999999/resena')).status, 404);
     assert.equal((await agente.get('/mis-pedidos/abc/resena')).status, 404);
 });
@@ -146,5 +146,26 @@ test('reseñar exige sesión de cliente y token CSRF', async (t) => {
     const { agente } = await comoCliente();
     const sinToken = await agente.post(ruta(pedido)).type('form').send({ puntuacion: '5', mensaje: 'Sin token CSRF válido.' });
     assert.equal(sinToken.status, 403);
-    assert.equal(await Testimonial.count({ where: { pedido_id: pedido.id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viaje_id } }), 0);
+});
+
+test('con dos pedidos del mismo viaje, al reseñar desde uno los dos muestran la reseña', async () => {
+    const primero = await crearPedido();
+    const segundo = await Pedido.create({ usuario_id: cliente.id, viaje_id: primero.viaje_id, plazas: 1, precio_unitario: 900, total: 900 });
+    const { agente, token } = await comoCliente();
+
+    await agente.post(ruta(primero)).type('form').send({ puntuacion: '5', mensaje: 'Reseña única del viaje.', _csrf: token });
+
+    const html = (await agente.get('/mis-pedidos')).text;
+    assert.ok(!html.includes(`href="${ruta(primero)}"`));
+    assert.ok(!html.includes(`href="${ruta(segundo)}"`), 'el otro pedido tampoco ofrece reseñar');
+
+    // El formulario desde el otro pedido vuelve a Mis pedidos
+    const desdeOtro = await agente.get(ruta(segundo));
+    assert.equal(desdeOtro.status, 302);
+    assert.equal(desdeOtro.headers.location, '/mis-pedidos');
+
+    const reenvio = await agente.post(ruta(segundo)).type('form').send({ puntuacion: '1', mensaje: 'Segunda reseña del mismo viaje.', _csrf: token });
+    assert.match(reenvio.text, /Ya has reseñado este viaje/);
+    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viaje_id } }), 1);
 });

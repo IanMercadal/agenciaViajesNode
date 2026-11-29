@@ -14,6 +14,6 @@ include ./estrellas
                         footer.tarjeta-testimonio__autor
                             span.tarjeta-testimonio__iniciales(aria-hidden="true")= iniciales(testimonial.nombre)
                             cite= testimonial.nombre
-                            //- Escrita por un cliente desde su pedido (las de demostración no tienen)
-                            if testimonial.pedido_id
-                                span.etiqueta-verificado(title="Reseña escrita desde una reserva") Cliente verificado
+                            //- Escrita por un cliente que ha reservado el viaje (las de demostración no tienen usuario)
+                            if testimonial.usuario_id
+                                span.etiqueta-verificado(title="Ha reservado este viaje con nosotros") Cliente verificado

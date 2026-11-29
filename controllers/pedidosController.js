@@ -1,5 +1,5 @@
 import { reservar, ErrorReserva } from '../servicios/reservas.js';
-import { pedidoDelCliente, publicarResena, ErrorResena } from '../servicios/resenas.js';
+import { pedidoDelCliente, resenaDelCliente, publicarResena, ErrorResena } from '../servicios/resenas.js';
 import { datosDeFicha } from './paginasController.js';
 import { Viaje, Pedido, Testimonial } from '../models/asociaciones.js';
 
@@ -29,15 +29,21 @@ export const reservarViaje = async (req, res, next) => {
 
 // GET /mis-pedidos (sólo clientes): sus pedidos, más recientes primero
 export const misPedidos = async (req, res) => {
-    const pedidos = await Pedido.findAll({
-        where: { usuario_id: req.usuario.id },
-        include: [{ model: Viaje, as: 'viaje' }, { model: Testimonial, as: 'resena' }],
-        order: [['creado_en', 'DESC'], ['id', 'DESC']]
-    });
+    const [pedidos, resenas] = await Promise.all([
+        Pedido.findAll({
+            where: { usuario_id: req.usuario.id },
+            include: [{ model: Viaje, as: 'viaje' }],
+            order: [['creado_en', 'DESC'], ['id', 'DESC']]
+        }),
+        Testimonial.findAll({ where: { usuario_id: req.usuario.id } })
+    ]);
+    // Una reseña por viaje: todos los pedidos de un viaje reseñado la muestran
+    const resenaPorViaje = new Map(resenas.map(r => [r.viaje_id, r]));
 
     res.render('mis-pedidos', {
         pagina: 'Mis pedidos',
         pedidos,
+        resenaDe: pedido => resenaPorViaje.get(pedido.viaje_id) ?? null,
         aviso: AVISOS[req.query.ok] ?? null
     });
 };
@@ -48,11 +54,11 @@ const formularioResena = (res, { pedido, errores, puntuacion, mensaje }) => {
     res.render('resena-form', { pagina: 'Escribir reseña', pedido, errores, puntuacion, mensaje });
 };
 
-// GET /mis-pedidos/:id/resena. Pedido ajeno o inexistente -> 404; ya reseñado -> a Mis pedidos
+// GET /mis-pedidos/:id/resena. Pedido ajeno o inexistente -> 404; viaje ya reseñado -> a Mis pedidos
 export const paginaResena = async (req, res, next) => {
     const pedido = await pedidoDelCliente(req.usuario, req.params.id);
     if (!pedido) return next();
-    if (pedido.resena) return res.redirect('/mis-pedidos');
+    if (await resenaDelCliente(req.usuario, pedido.viaje_id)) return res.redirect('/mis-pedidos');
     formularioResena(res, { pedido });
 };
 

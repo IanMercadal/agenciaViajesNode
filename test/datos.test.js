@@ -41,10 +41,10 @@ test('todas las reseñas cumplen las reglas del modelo', async () => {
     assert.deepEqual(await fallosDeValidacion(resenas), []);
 });
 
-test('el seed trae 30 reseñas de demostración, 5 por viaje y sin pedido', async () => {
+test('el seed trae 30 reseñas de demostración, 5 por viaje y sin usuario', async () => {
     const [filas] = await db.query(`SELECT v.slug, COUNT(*) AS total, MIN(t.puntuacion) AS minima, MAX(t.puntuacion) AS maxima
         FROM testimoniales t JOIN viajes v ON v.id = t.viaje_id
-        WHERE t.pedido_id IS NULL AND v.slug NOT LIKE '${PREFIJO_SLUG_TEST}%'
+        WHERE t.usuario_id IS NULL AND v.slug NOT LIKE '${PREFIJO_SLUG_TEST}%'
         GROUP BY v.slug`);
     assert.equal(filas.length, 6);
     for (const fila of filas) {

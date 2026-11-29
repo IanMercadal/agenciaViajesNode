@@ -10,21 +10,21 @@ const idValido = etiqueta => function (valor) {
     }
 };
 
-// Reseña de un viaje. Las escritas por un cliente llevan su pedido (una por
-// pedido); las de demostración no. Las mismas normas existen en db/init.sql.
+// Reseña de un viaje. Las escritas por un cliente llevan su usuario (una por
+// cliente y viaje); las de demostración no. Las mismas normas existen en db/init.sql.
 export const Testimonial = db.define('testimoniales', {
     viaje_id: {
         type: DataTypes.INTEGER.UNSIGNED,
         allowNull: false,
         validate: reglas('El viaje', idValido('El viaje'))
     },
-    pedido_id: {
+    usuario_id: {
         type: DataTypes.INTEGER.UNSIGNED,
         allowNull: true,
-        // Sequelize ejecuta los validadores propios también con null: sin pedido es válido
+        // Sequelize ejecuta los validadores propios también con null: sin usuario es válido
         validate: {
             regla(valor) {
-                if (valor !== null && valor !== undefined) idValido('El pedido')(valor);
+                if (valor !== null && valor !== undefined) idValido('El cliente')(valor);
             }
         }
     },

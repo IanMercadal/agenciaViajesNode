@@ -20,8 +20,7 @@ export async function limpiarDatosDeTest(db) {
     // Orden inverso a las claves ajenas: reseñas -> pedidos -> viajes y usuarios
     await db.query(`DELETE t FROM testimoniales t
         JOIN viajes v ON v.id = t.viaje_id
-        LEFT JOIN pedidos p ON p.id = t.pedido_id
-        LEFT JOIN usuarios u ON u.id = p.usuario_id
+        LEFT JOIN usuarios u ON u.id = t.usuario_id
         WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%' OR u.email LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE p FROM pedidos p
         JOIN viajes v ON v.id = p.viaje_id

@@ -57,7 +57,7 @@ test('una reseña escrita desde un pedido sale la primera y como cliente verific
         disponibles: 3, slug: `${PREFIJO_SLUG_TEST}resena-publica`
     });
     const pedido = await Pedido.create({ usuario_id: cliente.id, viaje_id: viaje.id, plazas: 1, precio_unitario: 700, total: 700 });
-    await Testimonial.create({ viaje_id: viaje.id, pedido_id: pedido.id, nombre: cliente.nombre, puntuacion: 2, mensaje: 'Reseña verificada de prueba.' });
+    await Testimonial.create({ viaje_id: viaje.id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 2, mensaje: 'Reseña verificada de prueba.' });
 
     for (const ruta of ['/', '/testimoniales']) {
         const html = (await request(app).get(ruta)).text;

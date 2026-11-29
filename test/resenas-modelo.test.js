@@ -1,9 +1,10 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST } from './helpers.js';
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { UniqueConstraintError, ForeignKeyConstraintError, DatabaseError } from 'sequelize';
 import db from '../config/db.js';
-import { Viaje, Usuario, Pedido, Testimonial } from '../models/asociaciones.js';
+import { Viaje, Usuario, Testimonial } from '../models/asociaciones.js';
+import { cifrarPassword } from '../utils/password.js';
 
 // Restricciones de la tabla de reseñas en la propia BD (última barrera)
 
@@ -19,9 +20,9 @@ after(async () => {
 });
 
 let contador = 0;
-const crearPedido = async () => {
+const crearViaje = async () => {
     contador += 1;
-    const viaje = await Viaje.create({
+    return Viaje.create({
         titulo: `Test Reseña ${contador}`,
         precio: 500,
         fecha_ida: new Date('2034-03-01T09:00:00Z'),
@@ -31,28 +32,36 @@ const crearPedido = async () => {
         disponibles: 5,
         slug: `${PREFIJO_SLUG_TEST}resena-modelo-${contador}`
     });
-    const pedido = await Pedido.create({
-        usuario_id: cliente.id, viaje_id: viaje.id, plazas: 1, precio_unitario: 500, total: 500
-    });
-    return { viaje, pedido };
 };
 
-const resenaDe = ({ viaje, pedido }) => ({
+const resenaDe = (viaje, usuario = cliente) => ({
     viaje_id: viaje.id,
-    pedido_id: pedido?.id ?? null,
-    nombre: 'Cliente Demo',
+    usuario_id: usuario?.id ?? null,
+    nombre: usuario?.nombre ?? 'Autor Demo',
     puntuacion: 4,
     mensaje: 'Un viaje muy recomendable.'
 });
 
-test('un pedido solo admite una reseña (UNIQUE en la BD)', async () => {
-    const datos = await crearPedido();
-    await Testimonial.create(resenaDe(datos));
-    await assert.rejects(Testimonial.create(resenaDe(datos)), UniqueConstraintError);
+test('un cliente solo puede tener una reseña por viaje (UNIQUE en la BD)', async () => {
+    const viaje = await crearViaje();
+    await Testimonial.create(resenaDe(viaje));
+    await assert.rejects(Testimonial.create(resenaDe(viaje)), UniqueConstraintError);
+});
+
+test('el mismo cliente puede reseñar viajes distintos', async () => {
+    await Testimonial.create(resenaDe(await crearViaje()));
+    await Testimonial.create(resenaDe(await crearViaje()));
+});
+
+test('varias reseñas de demostración (sin usuario) del mismo viaje no chocan', async () => {
+    const viaje = await crearViaje();
+    await Testimonial.create(resenaDe(viaje, null));
+    await Testimonial.create(resenaDe(viaje, null));
+    assert.equal(await Testimonial.count({ where: { viaje_id: viaje.id } }), 2);
 });
 
 test('la BD rechaza una puntuación fuera de 1 a 5 aunque se salte el modelo', async () => {
-    const { viaje } = await crearPedido();
+    const viaje = await crearViaje();
     await assert.rejects(
         db.query(`INSERT INTO testimoniales (viaje_id, nombre, puntuacion, mensaje)
                   VALUES (${viaje.id}, 'Test', 6, 'Mensaje de prueba válido')`),
@@ -60,26 +69,26 @@ test('la BD rechaza una puntuación fuera de 1 a 5 aunque se salte el modelo', a
     );
 });
 
-test('un pedido con reseña no se puede borrar (RESTRICT)', async () => {
-    const datos = await crearPedido();
-    await Testimonial.create(resenaDe(datos));
-    await assert.rejects(datos.pedido.destroy(), ForeignKeyConstraintError);
+test('un usuario con reseñas no se puede borrar (RESTRICT)', async () => {
+    const usuario = await Usuario.create({
+        nombre: 'Con Reseña', email: `con-resena${DOMINIO_TEST}`,
+        password_hash: await cifrarPassword('demo1234'), rol: 'cliente'
+    });
+    await Testimonial.create(resenaDe(await crearViaje(), usuario));
+    await assert.rejects(usuario.destroy(), ForeignKeyConstraintError);
 });
 
-test('borrar un viaje borra sus reseñas de demostración (CASCADE)', async () => {
-    const { viaje, pedido } = await crearPedido();
-    await pedido.destroy();
-    const resena = await Testimonial.create(resenaDe({ viaje }));
+test('borrar un viaje borra sus reseñas (CASCADE)', async () => {
+    const viaje = await crearViaje();
+    const resena = await Testimonial.create(resenaDe(viaje, null));
     await viaje.destroy();
     assert.equal(await Testimonial.findByPk(resena.id), null);
 });
 
-test('las asociaciones cargan viaje y pedido de una reseña', async () => {
-    const datos = await crearPedido();
-    const creada = await Testimonial.create(resenaDe(datos));
-    const resena = await Testimonial.findByPk(creada.id, { include: ['viaje', 'pedido'] });
-    assert.equal(resena.viaje.slug, datos.viaje.slug);
-    assert.equal(resena.pedido.id, datos.pedido.id);
-    const pedido = await Pedido.findByPk(datos.pedido.id, { include: 'resena' });
-    assert.equal(pedido.resena.id, creada.id);
+test('las asociaciones cargan el viaje y el cliente de una reseña', async () => {
+    const viaje = await crearViaje();
+    const creada = await Testimonial.create(resenaDe(viaje));
+    const resena = await Testimonial.findByPk(creada.id, { include: ['viaje', 'usuario'] });
+    assert.equal(resena.viaje.slug, viaje.slug);
+    assert.equal(resena.usuario.email, 'cliente@agencia.test');
 });

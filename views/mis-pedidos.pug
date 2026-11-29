@@ -37,9 +37,10 @@ block contenido
                                             +iconoPrecio
                                             span.sr-only Precio por persona:
                                             | #{formatearPrecio(pedido.precio_unitario)} / persona
+                                    - const resena = resenaDe(pedido)
                                     .tarjeta-pedido__resena
-                                        if pedido.resena
-                                            +estrellas(pedido.resena.puntuacion)
+                                        if resena
+                                            +estrellas(resena.puntuacion)
                                             span Reseña publicada
                                         else
                                             a.btn-admin.btn-admin--contorno(href=`/mis-pedidos/${pedido.id}/resena`) Escribir reseña

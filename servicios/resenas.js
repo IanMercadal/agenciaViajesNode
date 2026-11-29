@@ -11,10 +11,10 @@ export class ErrorResena extends Error {
     }
 }
 
-const YA_RESENADO = 'Ya has reseñado este pedido';
+const YA_RESENADO = 'Ya has reseñado este viaje';
 
 /**
- * Pedido de un cliente con su viaje y su reseña (si la tiene).
+ * Pedido de un cliente con su viaje.
  * Devuelve null si el id no es válido o el pedido es de otra persona: así no se
  * distingue un pedido ajeno de uno inexistente (ambos dan 404).
  */
@@ -22,20 +22,25 @@ export const pedidoDelCliente = async (usuario, id) => {
     if (!usuario || usuario.rol !== 'cliente' || !/^\d+$/.test(String(id ?? ''))) return null;
     return Pedido.findOne({
         where: { id: Number(id), usuario_id: usuario.id },
-        include: [{ model: Viaje, as: 'viaje' }, { model: Testimonial, as: 'resena' }]
+        include: [{ model: Viaje, as: 'viaje' }]
     });
 };
 
+// Reseña que un cliente ha escrito de un viaje (o null)
+export const resenaDelCliente = (usuario, viajeId) =>
+    Testimonial.findOne({ where: { usuario_id: usuario.id, viaje_id: viajeId } });
+
 /**
- * Publica la reseña de un pedido: una por pedido, del viaje de ese pedido y
- * firmada con el nombre del cliente. El UNIQUE de pedido_id en la BD cubre
- * dos envíos simultáneos del mismo formulario.
+ * Publica la reseña de un viaje desde uno de los pedidos del cliente: una por
+ * cliente y viaje (aunque tenga varios pedidos de ese viaje) y firmada con su
+ * nombre. El pedido demuestra que ha reservado el viaje. La clave única
+ * (usuario_id, viaje_id) de la BD cubre dos envíos simultáneos.
  */
 export const publicarResena = async ({ usuario, pedido, puntuacion, mensaje }) => {
     if (!usuario || usuario.rol !== 'cliente' || !pedido || pedido.usuario_id !== usuario.id) {
         throw new ErrorResena('Solo puedes reseñar tus propios pedidos');
     }
-    if (pedido.resena) {
+    if (await resenaDelCliente(usuario, pedido.viaje_id)) {
         throw new ErrorResena(YA_RESENADO);
     }
 
@@ -45,7 +50,7 @@ export const publicarResena = async ({ usuario, pedido, puntuacion, mensaje }) =
 
     const resena = Testimonial.build({
         viaje_id: pedido.viaje_id,
-        pedido_id: pedido.id,
+        usuario_id: usuario.id,
         nombre: usuario.nombre,
         puntuacion: estrellas === '' ? null : /^\d+$/.test(estrellas) ? Number(estrellas) : estrellas,
         mensaje: String(mensaje ?? '')

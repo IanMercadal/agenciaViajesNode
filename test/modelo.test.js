@@ -120,7 +120,7 @@ test('creado_en se rellena al crear un testimonio', async () => {
     const viaje = await Viaje.create({ ...viajeValido(), slug: 'test-viaje-con-resena' });
     const t = await Testimonial.create({ ...testimonialValido(), viaje_id: viaje.id });
     assert.ok(t.creado_en instanceof Date);
-    assert.equal((await t.reload()).pedido_id, null);
+    assert.equal((await t.reload()).usuario_id, null);
 });
 
 test('un slug repetido lo rechaza la base de datos', async () => {
