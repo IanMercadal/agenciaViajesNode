@@ -49,9 +49,29 @@ test('resumir corta por palabra completa y añade puntos suspensivos sólo si re
 
 test('las tarjetas de viajes no cortan palabras a la mitad', async () => {
     const res = await request(app).get('/viajes');
-    const parrafos = [...res.text.matchAll(/<div class="card-body">[\s\S]*?<p>([^<]+)<\/p><a /g)].map(m => m[1]);
+    const parrafos = [...res.text.matchAll(/<\/ul><p>([^<]+)<\/p><a class="btn btn-success/g)].map(m => m[1]);
     assert.equal(parrafos.length, 6);
     for (const p of parrafos) {
         assert.ok(!/\.\.$/.test(p) && (p.endsWith('…') || p.endsWith('.')), p);
     }
+});
+
+test('duracionEnDias cuenta los días naturales incluidos el inicio y el fin', async () => {
+    const { duracionEnDias, textoDias } = await import('../utils/formato.js');
+    assert.equal(duracionEnDias(new Date('2026-12-29T08:00:00Z'), new Date('2027-01-08T18:00:00Z')), 11);
+    assert.equal(duracionEnDias('2027-05-18T09:00:00Z', '2027-05-18T22:00:00Z'), 1);
+    assert.equal(duracionEnDias('no-es-fecha', '2027-01-01T00:00:00Z'), null);
+    assert.equal(textoDias(1), '1 día');
+    assert.equal(textoDias(11), '11 días');
+});
+
+test('textoPlazas e iniciales', async () => {
+    const { textoPlazas, iniciales } = await import('../utils/formato.js');
+    assert.equal(textoPlazas(1), '1 plaza');
+    assert.equal(textoPlazas(12), '12 plazas');
+    assert.equal(textoPlazas(0), '0 plazas');
+    assert.equal(iniciales('Laura Gómez'), 'LG');
+    assert.equal(iniciales('  ana  silva ramos '), 'AS');
+    assert.equal(iniciales('Cristóbal'), 'C');
+    assert.equal(iniciales(''), '');
 });

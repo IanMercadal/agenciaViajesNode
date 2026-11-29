@@ -22,13 +22,13 @@ test('no se expone la cabecera X-Powered-By', async () => {
 
 test('las tarjetas de testimonios tienen el texto dentro del blockquote', async () => {
     const res = await request(app).get('/testimoniales');
-    assert.match(res.text, /<div class="card-body"><blockquote class="blockquote mb-0"><p>/);
+    assert.match(res.text, /<div class="card tarjeta-testimonio"><div class="card-body"><blockquote class="blockquote"><p>/);
     assert.ok(!res.text.includes('class="card body"'));
 });
 
 test('los viajes se listan ordenados por fecha de salida', async () => {
     const res = await request(app).get('/viajes');
-    const titulos = [...res.text.matchAll(/<h2>(Viaje a [^<]+)<\/h2>/g)].map(m => m[1]);
+    const titulos = [...res.text.matchAll(/<h2 class="tarjeta-viaje__titulo">(Viaje a [^<]+)<\/h2>/g)].map(m => m[1]);
     assert.deepEqual(titulos.slice(0, 2), ['Viaje a Canadá', 'Viaje a Grecia']);
 });
 

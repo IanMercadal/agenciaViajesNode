@@ -1,8 +1,10 @@
 .row.testimoniales
     each testimonial in testimoniales
-        .col-md-6.col-lg-4.mb-4 
-            .card
+        .col-md-6.col-lg-4.mb-4
+            .card.tarjeta-testimonio
                 .card-body
-                    blockquote.blockquote.mb-0
+                    blockquote.blockquote
                         p #{testimonial.mensaje}
-                        footer.blockquote-footer #{testimonial.nombre}
+                        footer.tarjeta-testimonio__autor
+                            span.tarjeta-testimonio__iniciales(aria-hidden="true")= iniciales(testimonial.nombre)
+                            cite= testimonial.nombre

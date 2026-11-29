@@ -1,4 +1,5 @@
 extends ./layout/index
+include ./layout/seccion
 
 block slider
     .slider
@@ -6,29 +7,45 @@ block slider
         em aventura
 
 block contenido
-    main.container.mt-5
-        h2.text-center.mb-5 Sobre Nosotros
-        .row.mb-5
-            .col-md-6
-                p Organizamos viajes en grupo reducido a algunos de los destinos más fascinantes del mundo: desde las Montañas Rocosas de Canadá hasta las playas de Río de Janeiro, pasando por la historia de Roma, Atenas, Londres y París.
-                p Cada viaje incluye vuelos, alojamiento seleccionado y guías locales que conocen cada rincón. Tú solo tienes que elegir el destino y disfrutar: del resto nos encargamos nosotros.
-            .col-md-6
-                img(src="/img/inicio_nosotros.jpg", alt="Viajeros disfrutando de un destino", class="img-fluid")
-
-        include ./layout/bloque_viajes
-
-    //- Oferta destacada: el próximo viaje con un 5 % de descuento
-    if viajes.length
-        - const oferta = viajes[0]
-        .descuento
+    main
+        section.seccion
             .container
-                .row
+                +cabeceraSeccion('quiénes somos', 'Sobre nosotros')
+                .row.align-items-center
+                    .col-md-6.mb-4.mb-md-0
+                        p Organizamos viajes en grupo reducido a algunos de los destinos más fascinantes del mundo: desde las Montañas Rocosas de Canadá hasta las playas de Río de Janeiro, pasando por la historia de Roma, Atenas, Londres y París.
+                        p Cada viaje incluye vuelos, alojamiento seleccionado y guías locales que conocen cada rincón. Tú solo tienes que elegir el destino y disfrutar: del resto nos encargamos nosotros.
+                        ul.etiquetas
+                            li Grupos reducidos
+                            li Todo incluido
+                            li Guías locales
+                        +enlaceSeccion('Conócenos', '/nosotros')
                     .col-md-6
-                        .contenido
-                            h3 5% de Descuento
-                            p.titulo= oferta.titulo
-                            p.fecha #{formatearFecha(oferta.fecha_ida)} - #{formatearFecha(oferta.fecha_vuelta)}
-                            p.precio= formatearPrecio(oferta.precio * 0.95)
-    .container
-        h2.mt-5.text-center Testimoniales
-        include ./layout/bloque_testimoniales
+                        img.img-fluid.imagen-redondeada(src="/img/inicio_nosotros.jpg", alt="Viajeros disfrutando de un destino")
+
+        section.seccion.pt-0
+            .container
+                +cabeceraSeccion('tu próxima aventura', 'Próximos viajes')
+                include ./layout/bloque_viajes
+                .text-center
+                    +enlaceSeccion('Ver todos los viajes', '/viajes')
+
+        //- Oferta destacada: el próximo viaje con un 5 % de descuento
+        if viajes.length
+            - const oferta = viajes[0]
+            .descuento
+                .container
+                    .row
+                        .col-md-6
+                            .contenido
+                                h3 5% de Descuento
+                                p.titulo= oferta.titulo
+                                p.fecha #{formatearFecha(oferta.fecha_ida)} - #{formatearFecha(oferta.fecha_vuelta)}
+                                p.precio= formatearPrecio(oferta.precio * 0.95)
+
+        section.seccion
+            .container
+                +cabeceraSeccion('lo que dicen', 'Testimoniales')
+                include ./layout/bloque_testimoniales
+                .text-center
+                    +enlaceSeccion('Leer más opiniones', '/testimoniales')
