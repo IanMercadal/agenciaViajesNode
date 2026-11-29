@@ -9,11 +9,12 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 ## ✨ Funcionalidades
 
 - Listado de destinos de viaje y página de detalle de cada viaje.
+- **Salidas programadas**: cada viaje tiene varias fechas (salidas), cada una con su precio y sus plazas. El catálogo muestra los viajes con alguna salida futura, con su próxima fecha y el precio "desde"; en la ficha el cliente elige la fecha que le interesa. Los viajes sin fechas futuras desaparecen solos del catálogo.
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
-- **Reservas**: los clientes reservan plazas desde la ficha del viaje (pago simulado) y las consultan en **Mis pedidos**. Cada cliente puede tener como máximo 5 plazas por viaje, sumando todos sus pedidos. No se pueden reservar viajes que ya han salido.
-- **Cancelación de reservas**: mientras el viaje no haya salido, el cliente puede cancelar un pedido desde *Mis pedidos*. Sus plazas vuelven a estar libres y el pedido se conserva como historial, marcado como cancelado con su fecha.
-- **Reseñas verificadas**: sólo quien ha reservado puede opinar, una vez por viaje aunque tenga varios pedidos, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
-- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado con plazas libres y vendidas, alta, edición y borrado), **listado de pedidos** con su estado y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
+- **Reservas**: los clientes reservan plazas de la salida elegida (pago simulado) y las consultan en **Mis pedidos**. Cada cliente puede tener como máximo 5 plazas por salida, sumando todos sus pedidos. No se pueden reservar salidas que ya han empezado.
+- **Cancelación de reservas**: mientras la salida no haya empezado, el cliente puede cancelar un pedido desde *Mis pedidos*. Sus plazas vuelven a estar libres y el pedido se conserva como historial, marcado como cancelado con su fecha.
+- **Reseñas verificadas**: sólo quien ha hecho el viaje puede opinar (cuando su salida ya ha terminado), una vez por viaje aunque tenga varios pedidos o salidas, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
+- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (alta, edición y borrado del producto) y de **sus salidas** (fechas, precio y capacidad, con plazas libres y vendidas), **listado de pedidos** con su estado y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Una salida con reservas no puede cambiar de fechas ni borrarse.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -56,11 +57,11 @@ Las normas de los datos se aplican en tres capas:
 
 ### Reservas sin vender plazas de más
 
-La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: el viaje se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Con el viaje bloqueado también se suman las plazas que el cliente ya tiene en él, así que ni con varios pedidos ni con dos pestañas a la vez puede pasar del máximo de 5. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar viajes o usuarios con pedidos. Desde el panel, el administrador edita la **capacidad** del viaje y no las plazas libres: al guardar, con el viaje también bloqueado, las libres se recalculan como capacidad menos plazas vendidas en ese momento, así un formulario abierto antes de una reserva no puede devolver plazas ya vendidas.
+La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: la salida se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Con la salida bloqueada también se suman las plazas que el cliente ya tiene en ella, así que ni con varios pedidos ni con dos pestañas a la vez puede pasar del máximo de 5. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar salidas o usuarios con pedidos. Desde el panel, el administrador edita la **capacidad** de cada salida y no las plazas libres: al guardar, con la salida también bloqueada, las libres se recalculan como capacidad menos plazas vendidas en ese momento, así un formulario abierto antes de una reserva no puede devolver plazas ya vendidas.
 
-La cancelación sigue el mismo patrón: bloquea primero el viaje y después el pedido (el mismo orden que la reserva y la edición, para evitar esperas cruzadas), marca el pedido como `cancelado` y devuelve sus plazas en la misma transacción. Si llegan dos cancelaciones del mismo pedido a la vez, sólo la primera devuelve las plazas. Las plazas vendidas, la capacidad y el límite por cliente sólo cuentan los pedidos confirmados, y una restricción `CHECK` exige que todo pedido cancelado tenga su fecha de cancelación.
+La cancelación sigue el mismo patrón: bloquea primero la salida y después el pedido (el mismo orden que la reserva y la edición, para evitar esperas cruzadas), marca el pedido como `cancelado` y devuelve sus plazas en la misma transacción. Si llegan dos cancelaciones del mismo pedido a la vez, sólo la primera devuelve las plazas. Las plazas vendidas, la capacidad y el límite por cliente sólo cuentan los pedidos confirmados, y una restricción `CHECK` exige que todo pedido cancelado tenga su fecha de cancelación.
 
-Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) y la clave única `(usuario_id, viaje_id)` garantiza una reseña por cliente y viaje, aunque tenga varios pedidos del mismo viaje o envíe el formulario dos veces a la vez. Así nadie puede inflar o hundir la media de un viaje.
+Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) exige que la salida del pedido ya haya terminado, y la clave única `(usuario_id, viaje_id)` garantiza una reseña por cliente y viaje, aunque tenga varios pedidos o salidas del mismo viaje o envíe el formulario dos veces a la vez. Así nadie puede inflar o hundir la media de un viaje. Como sólo se cancela antes de salir y sólo se reseña después de volver, cancelar nunca afecta a una reseña.
 
 Los errores causados por los datos de la petición se responden con 400 (o 413 si el formulario supera los 10 kB) y los fallos del servidor con 500, siempre con una página propia y sin detalles internos.
 
@@ -74,7 +75,7 @@ cd agenciaViajesNode
 docker compose up --build
 ```
 
-La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes (con fechas siempre futuras), reseñas, usuarios y pedidos de ejemplo.
+La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes y sus salidas (fechas relativas al día en que se crea, así que siempre hay fechas futuras), reseñas, usuarios y pedidos de ejemplo.
 
 ### 👥 Usuarios de demostración
 
@@ -83,7 +84,7 @@ La aplicación estará disponible en `http://localhost:4000`. La base de datos s
 | Administrador | `admin@agencia.test` | `demo1234` |
 | Cliente | `cliente@agencia.test` | `demo1234` |
 
-> ℹ️ Son cuentas de ejemplo creadas por `db/init.sql`, sólo para uso local. También puedes registrar una cuenta nueva (siempre de cliente). El cliente de demostración tiene dos pedidos sin reseñar, así que puede probar a escribir una reseña desde *Mis pedidos*.
+> ℹ️ Son cuentas de ejemplo creadas por `db/init.sql`, sólo para uso local. También puedes registrar una cuenta nueva (siempre de cliente). El cliente de demostración tiene dos reservas futuras (que puede cancelar) y una de un viaje a Grecia ya terminado, sin reseñar, para probar a escribir una reseña desde *Mis pedidos*.
 
 | Acción | Comando |
 |--------|---------|
@@ -119,7 +120,7 @@ npm install
 
 ### 2. Preparar la base de datos
 
-El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes**, **usuarios**, **pedidos** y **testimoniales** (reseñas) y los datos de ejemplo. Puede ejecutarse de nuevo para volver al estado inicial:
+El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes**, **salidas**, **usuarios**, **pedidos** y **testimoniales** (reseñas) y los datos de ejemplo. Puede ejecutarse de nuevo para volver al estado inicial:
 
 ```bash
 mysql -u <usuario> -p < db/init.sql
@@ -183,7 +184,7 @@ agenciaViajesNode/
 ├── middlewares/          # Sesión, CSRF y control de acceso por rol
 ├── models/               # Modelos de Sequelize
 ├── routes/               # Definición de rutas
-├── servicios/            # Lógica de negocio (reservas con transacción y reseñas)
+├── servicios/            # Lógica de negocio (catálogo, reservas con transacción y reseñas)
 ├── test/                 # Tests de integración y unitarios
 ├── utils/                # Formato, contraseñas y clasificación de errores
 ├── views/                # Plantillas PUG
@@ -197,9 +198,8 @@ agenciaViajesNode/
 
 ## 🔮 Posibles mejoras
 
-- Permitir reseñar sólo cuando el viaje ya ha terminado.
+- Generar salidas automáticamente (por ejemplo, una cada mes durante una temporada).
 - Plazo de cancelación (por ejemplo, hasta 7 días antes de la salida).
-- Mostrar sólo los viajes futuros.
 
 ## 👤 Autor
 
