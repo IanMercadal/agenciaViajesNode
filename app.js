@@ -2,7 +2,7 @@ import express from 'express';
 import cookieSession from 'cookie-session';
 import router from './routes/index.js';
 import routerAdmin from './routes/admin.js';
-import { formatearFecha, formatearPrecio } from './utils/formato.js';
+import { formatearFecha, formatearPrecio, resumir } from './utils/formato.js';
 import { estadoHttpDelError } from './utils/errores.js';
 import { cargarUsuario, csrf } from './middlewares/sesion.js';
 
@@ -24,6 +24,7 @@ app.use((req, res, next) => {
     res.locals.nombresitio = "Agencia de Viajes";
     res.locals.formatearFecha = formatearFecha;
     res.locals.formatearPrecio = formatearPrecio;
+    res.locals.resumir = resumir;
     res.locals.rutaActual = req.path; // para marcar el enlace activo de la cabecera
     next();
 });

@@ -20,3 +20,14 @@ export const formatearFecha = fecha => {
 };
 
 export const formatearPrecio = precio => formatoPrecio.format(Number(precio));
+
+// Resumen para las tarjetas: corta por palabra completa y añade "…" sólo si se recorta
+export const resumir = (texto, maximo = 120) => {
+    const limpio = String(texto ?? '').trim();
+    if (limpio.length <= maximo) return limpio;
+    const corte = limpio.slice(0, maximo + 1);
+    const ultimoEspacio = corte.lastIndexOf(' ');
+    const recortado = (ultimoEspacio > 0 ? corte.slice(0, ultimoEspacio) : limpio.slice(0, maximo))
+        .replace(/[\s,.;:]+$/, '');
+    return `${recortado}…`;
+};

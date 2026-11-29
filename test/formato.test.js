@@ -35,3 +35,23 @@ test('la ficha muestra el precio en euros', async () => {
     assert.ok(texto(res.text).includes('38.000 €'));
     assert.ok(!res.text.includes('Dolares'));
 });
+
+test('resumir corta por palabra completa y añade puntos suspensivos sólo si recorta', async () => {
+    const { resumir } = await import('../utils/formato.js');
+    assert.equal(resumir('Texto corto.'), 'Texto corto.');
+    const largo = 'Descubre la magia de Canadá, un destino donde la naturaleza y las grandes ciudades se unen para ofrecer experiencias inolvidables.';
+    const resumen = resumir(largo, 100);
+    assert.ok(resumen.endsWith('…'));
+    assert.ok(resumen.length <= 101);
+    assert.ok(largo.startsWith(resumen.slice(0, -1)), 'no parte palabras');
+    assert.equal(resumir('una, dos, tres', 9), 'una, dos…');
+});
+
+test('las tarjetas de viajes no cortan palabras a la mitad', async () => {
+    const res = await request(app).get('/viajes');
+    const parrafos = [...res.text.matchAll(/<div class="card-body">[\s\S]*?<p>([^<]+)<\/p><a /g)].map(m => m[1]);
+    assert.equal(parrafos.length, 6);
+    for (const p of parrafos) {
+        assert.ok(!/\.\.$/.test(p) && (p.endsWith('…') || p.endsWith('.')), p);
+    }
+});
