@@ -20,15 +20,15 @@ block contenido
                     form(action="/testimoniales" method="POST")
                         .form-group 
                             label(for="nombre") Nombre 
-                            input#nombre(type="text",placeholder="Tu Nombre", name="nombre", 
-                            class="form-control", value= nombre)
+                            input#nombre(type="text",placeholder="Tu Nombre", name="nombre",
+                            class="form-control", value= nombre, maxlength="60")
                         .form-group 
                             label(for="correo") Correo Electrónico 
                             input#correo(type="text",placeholder="Tu Correo", name="correo", 
-                            class="form-control", value= correo)
+                            class="form-control", value= correo, maxlength="254")
                         .form-group 
                             label(for="mensaje") Mensaje 
                             textarea#mensaje(rows=3, placeholder="Tu Mensaje", name="mensaje", 
-                            class="form-control")= mensaje
+                            class="form-control", maxlength="255")= mensaje
                         
                         input.btn.btn-success.btn-block(type="submit")
