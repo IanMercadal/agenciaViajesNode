@@ -1,31 +1,34 @@
 extends ./layout/index
 
 block slider
-    .slider 
-        h1 Rio de Janeiro 
+    .slider
+        h1 Río de Janeiro
         em aventura
 
 block contenido
-    main.container.mt-5 
+    main.container.mt-5
         h2.text-center.mb-5 Sobre Nosotros
-        .row.mb-5 
-            .col-md-6 
-                p Lorem ipsum dolor sit amet, consectetur adipiscing elit. Mauris pulvinar purus sit amet tempus fermentum. Maecenas non dictum enim. Curabitur suscipit, erat vitae convallis rhoncus, neque lorem consequat erat, eu hendrerit nisi sem vitae arcu. Etiam eget hendrerit libero. Mauris diam leo, aliquam at ipsum sed, egestas sagittis nulla.
-                p Lorem ipsum dolor sit amet, consectetur adipiscing elit. Mauris pulvinar purus sit amet tempus fermentum. Maecenas non dictum enim. Curabitur suscipit, erat vitae convallis rhoncus, neque lorem consequat erat, eu hendrerit nisi sem vitae arcu. Etiam eget hendrerit libero. Mauris diam leo, aliquam at ipsum sed, egestas sagittis nulla.
+        .row.mb-5
             .col-md-6
-                img(src="/img/inicio_nosotros.jpg", alt="Foto sobre nosotros", class="img-fluid")
-        
+                p Organizamos viajes en grupo reducido a algunos de los destinos más fascinantes del mundo: desde las Montañas Rocosas de Canadá hasta las playas de Río de Janeiro, pasando por la historia de Roma, Atenas, Londres y París.
+                p Cada viaje incluye vuelos, alojamiento seleccionado y guías locales que conocen cada rincón. Tú solo tienes que elegir el destino y disfrutar: del resto nos encargamos nosotros.
+            .col-md-6
+                img(src="/img/inicio_nosotros.jpg", alt="Viajeros disfrutando de un destino", class="img-fluid")
+
         include ./layout/bloque_viajes
-    
-    .descuento
-        .container
-            .row 
-                .col-md-6
-                    .contenido 
-                        h3 5% de Descuento
-                        p.titulo Viaje a Canada 
-                        p.fecha 20 de Marzo de 2022 - 28 de Marzo de 2022
-                        p.precio $2,500 USD 
-    .container 
-        h2.mt-5.text-center Testimoniales 
+
+    //- Oferta destacada: el próximo viaje con un 5 % de descuento
+    if viajes.length
+        - const oferta = viajes[0]
+        .descuento
+            .container
+                .row
+                    .col-md-6
+                        .contenido
+                            h3 5% de Descuento
+                            p.titulo= oferta.titulo
+                            p.fecha #{formatearFecha(oferta.fecha_ida)} - #{formatearFecha(oferta.fecha_vuelta)}
+                            p.precio= formatearPrecio(oferta.precio * 0.95)
+    .container
+        h2.mt-5.text-center Testimoniales
         include ./layout/bloque_testimoniales
