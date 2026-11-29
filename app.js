@@ -3,7 +3,8 @@ import cookieSession from 'cookie-session';
 import router from './routes/index.js';
 import routerAdmin from './routes/admin.js';
 import {
-    formatearFecha, formatearPrecio, resumir, duracionEnDias, textoDias, textoPlazas, iniciales
+    formatearFecha, formatearPrecio, resumir, duracionEnDias, textoDias, textoPlazas, iniciales,
+    limiteCancelacion, dentroDePlazo, PLAZO_CANCELACION_DIAS
 } from './utils/formato.js';
 import { estadoHttpDelError } from './utils/errores.js';
 import { cargarUsuario, csrf } from './middlewares/sesion.js';
@@ -32,6 +33,9 @@ app.use((req, res, next) => {
     res.locals.textoDias = textoDias;
     res.locals.textoPlazas = textoPlazas;
     res.locals.iniciales = iniciales;
+    res.locals.limiteCancelacion = limiteCancelacion;
+    res.locals.dentroDePlazo = dentroDePlazo;
+    res.locals.PLAZO_CANCELACION_DIAS = PLAZO_CANCELACION_DIAS;
     res.locals.rutaActual = req.path; // para marcar el enlace activo de la cabecera
     next();
 });

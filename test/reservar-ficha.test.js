@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, crearSalidaDePrueba } from './helpers.js';
+import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, crearSalidaDePrueba, dentroDe } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -186,4 +186,21 @@ test('una salida de otro viaje, inexistente o sin indicar da 404 y no reserva na
         assert.equal(res.status, 404, String(salida_id));
     }
     assert.equal(await Pedido.count({ where: { salida_id: [mio.id, otro.id] } }), 0);
+});
+
+test('la ficha avisa del plazo de cancelación de la salida elegida', async () => {
+    const lejana = await crearViaje();
+    const cercana = await crearSalidaDePrueba({
+        titulo: 'Test Ficha Plazo Cercano', precio: 900,
+        fecha_ida: dentroDe(3), fecha_vuelta: dentroDe(6),
+        imagen: 'destinos_roma.jpg', descripcion: 'Viaje de prueba que sale en pocos días.',
+        disponibles: 5, slug: `${PREFIJO_SLUG_TEST}ficha-plazo-cercano`
+    });
+    const { agente } = await comoCliente();
+
+    // 1 feb 2034 a las 9:00 menos 7 días
+    assert.match(texto((await agente.get(`/viajes/${lejana.slug}`)).text),
+        /Cancelación gratuita hasta el 25 ene 2034 \(7 días antes de la salida\)\./);
+    assert.match(texto((await agente.get(`/viajes/${cercana.slug}`)).text),
+        /Faltan menos de 7 días para la salida: esta reserva ya no se podrá cancelar\./);
 });

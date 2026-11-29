@@ -62,5 +62,16 @@ export const UMBRAL_POCAS_PLAZAS = 5;
 // Una salida ha empezado cuando su fecha de inicio ya ha llegado: ya no se reserva ni se cancela
 export const haEmpezado = (salida, ahora = new Date()) => new Date(salida.fecha_ida) <= ahora;
 
+// Plazo de cancelación: hasta N días antes de la fecha de ida (inclusive)
+export const PLAZO_CANCELACION_DIAS = 7;
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+// Último momento en que se puede cancelar una reserva de esta salida
+export const limiteCancelacion = salida =>
+    new Date(new Date(salida.fecha_ida).getTime() - PLAZO_CANCELACION_DIAS * DIA_MS);
+
+// ¿Se puede cancelar todavía? A 7 días justos, sí; un instante después, no
+export const dentroDePlazo = (salida, ahora = new Date()) => ahora <= limiteCancelacion(salida);
+
 // Una salida ha terminado cuando su fecha de vuelta ya ha pasado: entonces se puede reseñar
 export const haTerminado = (salida, ahora = new Date()) => new Date(salida.fecha_vuelta) <= ahora;

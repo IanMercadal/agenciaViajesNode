@@ -60,7 +60,10 @@ block contenido
                                                 //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS
                                                 form.form-cancelar(action=`/mis-pedidos/${pedido.id}/cancelar` method="POST" data-confirmacion=confirmacionCancelar(pedido) onsubmit="return confirm(this.dataset.confirmacion)")
                                                     input(type="hidden" name="_csrf" value=csrfToken)
+                                                    span.form-cancelar__plazo Gratis hasta el #{formatearFecha(limiteCancelacion(pedido.salida))}
                                                     button.btn-cancelar(type="submit") Cancelar reserva
+                                            else if fueraDePlazo(pedido)
+                                                span.form-cancelar.tarjeta-pedido__pendiente Ya no se puede cancelar
                                 .tarjeta-pedido__total
                                     span Total
                                     strong= formatearPrecio(pedido.total)

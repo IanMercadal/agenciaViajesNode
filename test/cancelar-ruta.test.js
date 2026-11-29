@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba } from './helpers.js';
+import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba, dentroDe } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -25,9 +25,10 @@ after(async () => {
 });
 
 let contador = 0;
-const crearViaje = async ({ empezado = false } = {}) => {
+const crearViaje = async ({ empezado = false, enDias } = {}) => {
     contador += 1;
-    const inicio = empezado ? new Date(Date.now() - 86_400_000) : new Date('2035-07-01T09:00:00Z');
+    const inicio = enDias !== undefined ? dentroDe(enDias)
+        : empezado ? new Date(Date.now() - 86_400_000) : new Date('2035-07-01T09:00:00Z');
     return crearSalidaDePrueba({
         titulo: `Test Cancelar Ruta ${contador}`,
         precio: 250,
@@ -57,6 +58,23 @@ test('cada pedido confirmado de un viaje futuro ofrece cancelarlo con confirmaci
     assert.ok(tarjeta.includes(`action="${ruta(pedido)}"`));
     assert.match(tarjeta, /data-confirmacion="¿Cancelar la reserva de 2 plazas en Test Cancelar Ruta \d+\? Las plazas quedarán libres\."/);
     assert.match(tarjeta, />Cancelar reserva<\/button>/);
+    // 1 jul 2035 a las 9:00 menos 7 días
+    assert.match(tarjeta, /Gratis hasta el 24 jun 2035/);
+});
+
+test('a menos de 7 días de la salida no se ofrece cancelar y el POST se rechaza', async () => {
+    const viaje = await crearViaje({ enDias: 5 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 1 });
+    const { agente, token } = await comoCliente();
+    const tarjeta = tarjetaDe((await agente.get('/mis-pedidos')).text, viaje);
+    assert.ok(!tarjeta.includes('Cancelar reserva'), 'sin botón de cancelar');
+    assert.match(tarjeta, /Ya no se puede cancelar/);
+
+    const res = await agente.post(ruta(pedido)).type('form').send({ _csrf: token });
+    assert.equal(res.headers.location, '/mis-pedidos?error=fuera-de-plazo');
+    assert.match(texto((await agente.get(res.headers.location)).text), /Solo se puede cancelar hasta 7 días antes de la salida/);
+    await pedido.reload();
+    assert.equal(pedido.estado, 'confirmado');
 });
 
 test('cancelar desde Mis pedidos: aviso, tarjeta cancelada y plazas libres', async () => {
@@ -106,7 +124,8 @@ test('un pedido ya cancelado o de un viaje ya salido vuelve con el motivo', asyn
     const tarjeta = tarjetaDe((await agente.get('/mis-pedidos')).text, salido);
     assert.ok(!tarjeta.includes('Cancelar reserva'), 'un viaje salido no ofrece cancelar');
     const res = await agente.post(ruta(viejo)).type('form').send({ _csrf: token });
-    assert.equal(res.headers.location, '/mis-pedidos?error=ya-salido');
+    assert.equal(res.headers.location, '/mis-pedidos?error=fuera-de-plazo');
+    assert.ok(!tarjeta.includes('Ya no se puede cancelar'), 'una salida empezada no repite el aviso de plazo');
 });
 
 test('el pedido de otro cliente, uno inexistente o un id raro dan 404', async () => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ValidationError, ForeignKeyConstraintError, DatabaseError } from 'sequelize';
 import db from '../config/db.js';
 import { Viaje, Salida, Usuario, Pedido } from '../models/asociaciones.js';
-import { haEmpezado, haTerminado } from '../utils/formato.js';
+import { haEmpezado, haTerminado, dentroDePlazo, limiteCancelacion } from '../utils/formato.js';
 
 after(async () => {
     await limpiarDatosDeTest(db);
@@ -87,6 +87,15 @@ test('haEmpezado compara la fecha de inicio con el momento actual', () => {
     assert.equal(haEmpezado({ fecha_ida: '2027-01-10T11:59:00Z' }, ahora), true);
     assert.equal(haEmpezado({ fecha_ida: '2027-01-10T12:00:00Z' }, ahora), true);
     assert.equal(haEmpezado({ fecha_ida: '2027-01-11T00:00:00Z' }, ahora), false);
+});
+
+test('dentroDePlazo permite cancelar hasta 7 días antes de la ida, inclusive', () => {
+    const salida = { fecha_ida: '2027-01-20T09:00:00Z' };
+    assert.equal(limiteCancelacion(salida).toISOString(), '2027-01-13T09:00:00.000Z');
+    assert.equal(dentroDePlazo(salida, new Date('2027-01-12T09:00:00Z')), true, '8 días antes');
+    assert.equal(dentroDePlazo(salida, new Date('2027-01-13T09:00:00Z')), true, '7 días justos');
+    assert.equal(dentroDePlazo(salida, new Date('2027-01-13T09:00:01Z')), false, 'un instante después');
+    assert.equal(dentroDePlazo(salida, new Date('2027-01-21T09:00:00Z')), false, 'ya ha empezado');
 });
 
 test('haTerminado compara la fecha de vuelta con el momento actual', () => {

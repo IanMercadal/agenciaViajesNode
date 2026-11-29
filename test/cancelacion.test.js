@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba } from './helpers.js';
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba, dentroDe } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import db from '../config/db.js';
@@ -25,9 +25,10 @@ after(async () => {
 });
 
 let contador = 0;
-const crearViaje = async ({ disponibles = 10, empezado = false } = {}) => {
+const crearViaje = async ({ disponibles = 10, empezado = false, enDias } = {}) => {
     contador += 1;
-    const inicio = empezado ? new Date(Date.now() - 86_400_000) : new Date('2035-06-01T09:00:00Z');
+    const inicio = enDias !== undefined ? dentroDe(enDias)
+        : empezado ? new Date(Date.now() - 86_400_000) : new Date('2035-06-01T09:00:00Z');
     return crearSalidaDePrueba({
         titulo: `Test Cancelación ${contador}`,
         precio: 400,
@@ -89,9 +90,26 @@ test('un pedido ya cancelado no se puede volver a cancelar', async () => {
 test('no se puede cancelar un viaje que ya ha salido', async () => {
     const viaje = await crearViaje({ empezado: true });
     const pedido = await Pedido.create({ usuario_id: cliente.id, salida_id: viaje.id, plazas: 2, precio_unitario: 400, total: 800 });
-    await assert.rejects(cancelarPedido({ usuario: cliente, pedidoId: pedido.id }), { message: 'No se puede cancelar una salida que ya ha empezado' });
+    await assert.rejects(cancelarPedido({ usuario: cliente, pedidoId: pedido.id }), { message: 'Solo se puede cancelar hasta 7 días antes de la salida' });
     await pedido.reload();
     assert.equal(pedido.estado, 'confirmado');
+});
+
+test('a menos de 7 días de la salida ya no se puede cancelar y las plazas no vuelven', async () => {
+    const viaje = await crearViaje({ enDias: 6 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 2 });
+    await assert.rejects(cancelarPedido({ usuario: cliente, pedidoId: pedido.id }), { message: 'Solo se puede cancelar hasta 7 días antes de la salida' });
+    await pedido.reload();
+    await viaje.reload();
+    assert.equal(pedido.estado, 'confirmado');
+    assert.equal(viaje.disponibles, 8);
+});
+
+test('con más de 7 días de margen se cancela con normalidad', async () => {
+    const viaje = await crearViaje({ enDias: 10 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 2 });
+    const { pedido: cancelado } = await cancelarPedido({ usuario: cliente, pedidoId: pedido.id });
+    assert.equal(cancelado.estado, 'cancelado');
 });
 
 test('dos cancelaciones simultáneas del mismo pedido sólo devuelven las plazas una vez', async () => {

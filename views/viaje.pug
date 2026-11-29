@@ -115,6 +115,10 @@ block contenido
                                             | Total:
                                             strong#total-reserva(data-precio=salida.precio)= formatearPrecio(salida.precio * elegidas)
                                         p.ficha-reserva__nota Pago simulado: la reserva queda confirmada al momento.
+                                        if dentroDePlazo(salida)
+                                            p.ficha-reserva__nota Cancelación gratuita hasta el #{formatearFecha(limiteCancelacion(salida))} (#{PLAZO_CANCELACION_DIAS} días antes de la salida).
+                                        else
+                                            p.ficha-reserva__nota Faltan menos de #{PLAZO_CANCELACION_DIAS} días para la salida: esta reserva ya no se podrá cancelar.
                                     //- Actualiza el total al cambiar las plazas (sin JS se ve el del valor inicial)
                                     script.
                                         (function () {

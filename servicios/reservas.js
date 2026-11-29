@@ -1,7 +1,7 @@
 import db from '../config/db.js';
 import { Salida, Pedido } from '../models/asociaciones.js';
 import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE, SOLO_CONFIRMADOS, ESTADOS } from '../models/Pedido.js';
-import { haEmpezado } from '../utils/formato.js';
+import { haEmpezado, dentroDePlazo, PLAZO_CANCELACION_DIAS } from '../utils/formato.js';
 
 // Error de negocio: su mensaje se muestra tal cual al usuario
 export class ErrorReserva extends Error {
@@ -98,11 +98,14 @@ export const reservar = async ({ usuario, salidaId, plazas }) => {
  * dos cancelaciones simultáneas del mismo pedido sólo devuelven las plazas una
  * vez, y bloquear siempre en el mismo orden evita esperas cruzadas (deadlocks).
  *
- * Sólo se cancela antes de salir, y sólo se reseña después de volver: el pedido
- * que da derecho a una reseña ya no se puede cancelar.
+ * Sólo se cancela hasta 7 días antes de salir (PLAZO_CANCELACION_DIAS), y sólo se
+ * reseña después de volver: el pedido que da derecho a una reseña ya no se puede
+ * cancelar. El plazo se comprueba con la salida bloqueada.
  *
  * Devuelve null si el pedido no existe o es de otro cliente (-> 404).
  */
+export const MENSAJE_FUERA_DE_PLAZO = `Solo se puede cancelar hasta ${PLAZO_CANCELACION_DIAS} días antes de la salida`;
+
 export const cancelarPedido = async ({ usuario, pedidoId }) => {
     if (!usuario || usuario.rol !== 'cliente' || !esId(pedidoId)) return null;
 
@@ -120,8 +123,8 @@ export const cancelarPedido = async ({ usuario, pedidoId }) => {
         if (pedido.estado === ESTADOS.cancelado) {
             throw new ErrorReserva('Este pedido ya está cancelado');
         }
-        if (haEmpezado(salida)) {
-            throw new ErrorReserva('No se puede cancelar una salida que ya ha empezado');
+        if (!dentroDePlazo(salida)) {
+            throw new ErrorReserva(MENSAJE_FUERA_DE_PLAZO);
         }
 
         await pedido.update({ estado: ESTADOS.cancelado, cancelado_en: new Date() }, { transaction });

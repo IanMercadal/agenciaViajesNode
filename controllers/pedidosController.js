@@ -1,11 +1,11 @@
-import { reservar, cancelarPedido, ErrorReserva } from '../servicios/reservas.js';
+import { reservar, cancelarPedido, ErrorReserva, MENSAJE_FUERA_DE_PLAZO } from '../servicios/reservas.js';
 import {
     pedidoDelCliente, resenaDelCliente, publicarResena, puedeResenar, ErrorResena
 } from '../servicios/resenas.js';
 import { datosDeFicha } from './paginasController.js';
 import { Viaje, Salida, Pedido, Testimonial } from '../models/asociaciones.js';
 import { ESTADOS } from '../models/Pedido.js';
-import { haEmpezado, haTerminado } from '../utils/formato.js';
+import { haEmpezado, haTerminado, dentroDePlazo } from '../utils/formato.js';
 
 const AVISOS = {
     reservado: 'Reserva confirmada',
@@ -15,7 +15,7 @@ const AVISOS = {
 // Motivos por los que una cancelación se rechaza (código en la URL -> mensaje)
 const ERRORES_CANCELACION = {
     'ya-cancelado': 'Este pedido ya está cancelado',
-    'ya-salido': 'No se puede cancelar una salida que ya ha empezado'
+    'fuera-de-plazo': MENSAJE_FUERA_DE_PLAZO
 };
 
 // Aviso tras cancelar: plazas liberadas
@@ -78,8 +78,10 @@ export const misPedidos = async (req, res) => {
         pedidos,
         resenaDe: pedido => resenaPorViaje.get(pedido.salida.viaje_id) ?? null,
         cancelado: pedido => !confirmado(pedido),
-        // Se cancela antes de salir y se reseña después de volver
-        cancelable: pedido => confirmado(pedido) && !haEmpezado(pedido.salida),
+        // Se cancela hasta 7 días antes de salir y se reseña después de volver
+        cancelable: pedido => confirmado(pedido) && dentroDePlazo(pedido.salida),
+        // Fuera de plazo pero sin empezar: se avisa de que ya no se puede cancelar
+        fueraDePlazo: pedido => confirmado(pedido) && !dentroDePlazo(pedido.salida) && !haEmpezado(pedido.salida),
         resenable: pedido => confirmado(pedido) && haTerminado(pedido.salida),
         confirmacionCancelar: pedido =>
             `¿Cancelar la reserva de ${pedido.plazas === 1 ? '1 plaza' : `${pedido.plazas} plazas`} en ${pedido.salida.viaje.titulo}? Las plazas quedarán libres.`,

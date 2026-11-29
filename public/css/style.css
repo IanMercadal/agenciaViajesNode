@@ -1025,6 +1025,10 @@ header .nav .btn-cuenta--contorno:hover,
     display: inline;
     margin-left: auto;
 }
+.form-cancelar__plazo {
+    margin-right: .5rem;
+    color: #777;
+}
 .btn-cancelar {
     background: none;
     border: 0;
