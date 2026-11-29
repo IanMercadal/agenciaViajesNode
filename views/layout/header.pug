@@ -1,3 +1,8 @@
+include iconos
+
+//- Marca como activo el enlace de la sección actual (también en sus subpáginas)
+- const activo = ruta => (rutaActual === ruta || (rutaActual || '').startsWith(ruta + '/')) ? 'active' : null
+
 header
     .navegacion
         .container
@@ -5,17 +10,26 @@ header
                 .col-md-4.col-6
                     a(href="/")
                         img(src="/img/logo.svg",alt="Sitio logo")
-                .col-md-8 
-                    nav.mt-5.mt-md-0.nav.justify-content-center.justify-content-md-end
-                        a.nav-link(href="/nosotros") Nosotros 
-                        a.nav-link(href="/viajes") Viajes
-                        a.nav-link(href="/testimoniales") Testimoniales
-                        if usuario
-                            if usuario.rol === 'admin'
-                                a.nav-link(href="/admin") Panel
-                            span.nav-link.text-muted= usuario.nombre
-                            form.d-inline(action="/logout" method="POST")
-                                input(type="hidden" name="_csrf" value=csrfToken)
-                                button.btn.btn-link.nav-link(type="submit") Cerrar sesión
-                        else
-                            a.nav-link(href="/login") Iniciar sesión
+                .col-md-8
+                    nav.mt-5.mt-md-0.nav.justify-content-center.justify-content-md-end.align-items-center
+                        a.nav-link(href="/nosotros" class=activo('/nosotros')) Nosotros
+                        a.nav-link(href="/viajes" class=activo('/viajes')) Viajes
+                        a.nav-link(href="/testimoniales" class=activo('/testimoniales')) Testimoniales
+
+                        //- Zona de cuenta: separada de la navegación del sitio
+                        .nav-cuenta
+                            if usuario
+                                if usuario.rol === 'admin'
+                                    a.btn-cuenta(href="/admin" class=activo('/admin'))
+                                        +iconoPanel
+                                        | Panel
+                                span.nav-cuenta__usuario(title=usuario.nombre)
+                                    +iconoUsuario
+                                    span.nav-cuenta__nombre= usuario.nombre
+                                form.form-salir(action="/logout" method="POST")
+                                    input(type="hidden" name="_csrf" value=csrfToken)
+                                    button.btn-cuenta.btn-cuenta--contorno(type="submit" aria-label="Cerrar sesión") Salir
+                            else
+                                a.btn-cuenta(href="/login" class=activo('/login'))
+                                    +iconoUsuario
+                                    | Iniciar sesión

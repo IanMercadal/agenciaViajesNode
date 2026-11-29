@@ -24,6 +24,7 @@ app.use((req, res, next) => {
     res.locals.nombresitio = "Agencia de Viajes";
     res.locals.formatearFecha = formatearFecha;
     res.locals.formatearPrecio = formatearPrecio;
+    res.locals.rutaActual = req.path; // para marcar el enlace activo de la cabecera
     next();
 });
 

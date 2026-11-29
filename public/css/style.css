@@ -166,3 +166,100 @@ i {
     font-weight: bold;
     margin-top: 1rem;
 }
+
+/* ── Cabecera: enlaces más compactos en tablet para que quepan en una línea ── */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    header .nav a.nav-link {
+        font-size: 1.6rem;
+        padding: .5rem .7rem;
+    }
+}
+header .nav a:focus-visible,
+header .nav button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+
+/* ── Cabecera: zona de cuenta, en su propia fila bajo la navegación del sitio ── */
+.nav-cuenta {
+    display: flex;
+    flex-basis: 100%;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+    margin-top: .75rem;
+}
+header .nav .btn-cuenta,
+.btn-cuenta {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-family: 'Staatliches', cursive;
+    font-size: 1.4rem;
+    line-height: 1.2;
+    color: white;
+    background-color: #DC135F;
+    border: 2px solid #DC135F;
+    border-radius: .8rem;
+    padding: .3rem 1rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .2s, color .2s, border-color .2s;
+}
+header .nav .btn-cuenta:hover,
+.btn-cuenta:hover {
+    color: white;
+    background-color: rgb(184, 5, 73);
+    border-color: rgb(184, 5, 73);
+    text-decoration: none;
+}
+header .nav .btn-cuenta--contorno,
+.btn-cuenta--contorno {
+    background-color: transparent;
+    border-color: white;
+}
+header .nav .btn-cuenta--contorno:hover,
+.btn-cuenta--contorno:hover {
+    color: #15B9D5;
+    background-color: white;
+    border-color: white;
+}
+.nav-cuenta__usuario {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-family: 'Staatliches', cursive;
+    font-size: 1.4rem;
+    color: white;
+}
+.nav-cuenta__nombre {
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.form-salir {
+    margin: 0;
+}
+.icono {
+    flex-shrink: 0;
+}
+
+/* Móvil: zona de cuenta centrada, separada del menú por una línea */
+@media (max-width: 767.98px) {
+    .nav-cuenta {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: .6rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 2px solid rgba(255, 255, 255, .55);
+    }
+    header .nav .btn-cuenta,
+    .nav-cuenta__usuario {
+        font-size: 1.2rem;
+    }
+    header .nav .btn-cuenta {
+        padding: .25rem .7rem;
+    }
+}
