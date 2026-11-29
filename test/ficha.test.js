@@ -43,7 +43,7 @@ test('el resumen muestra precio, inicio, fin, duración y plazas', async () => {
     }
     assert.match(html, /<small>Inicio<\/small>\d{1,2} \w{3} \d{4}/);
     assert.match(html, /<small>Fin<\/small>\d{1,2} \w{3} \d{4}/);
-    assert.match(html, /Las reservas online llegan muy pronto/);
+    assert.match(html, /<a class="btn btn-success btn-block" href="\/login">Inicia sesión para reservar<\/a>/);
     assert.ok(!html.includes('Disponibles'));
 });
 

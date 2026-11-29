@@ -1,7 +1,8 @@
 import {Viaje} from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
 import { Op } from 'sequelize';
-import { UMBRAL_POCAS_PLAZAS } from '../utils/formato.js';
+import { UMBRAL_POCAS_PLAZAS, haEmpezado } from '../utils/formato.js';
+import { PLAZAS_POR_PEDIDO } from '../models/Pedido.js';
 
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
@@ -63,11 +64,9 @@ const paginaTestimoniales = async (req, res) => {
 // destinos_canada.jpg -> destinos_canada_ln.jpg
 export const nombreImagenGrande = imagen => imagen.replace(/(\.\w+)$/, '_ln$1');
 
-// Muestra viaje por su slug
-const paginaDetalleViaje = async (req, res, next) => {
-
-    const {slug} = req.params;
-
+// Datos de la ficha de un viaje (también los usa la reserva para volver a
+// mostrar la ficha con un error). null si el slug no existe.
+export const datosDeFicha = async slug => {
     // El viaje y hasta 3 destinos más para "Otros destinos", en paralelo
     const [viaje, otrosViajes] = await Promise.all([
         Viaje.findOne({ where: { slug } }),
@@ -78,18 +77,29 @@ const paginaDetalleViaje = async (req, res, next) => {
         })
     ]);
 
-    // Slug inexistente -> 404
-    if (!viaje) {
-        return next();
-    }
+    if (!viaje) return null;
 
-    res.render('viaje', {
+    return {
         pagina: viaje.titulo, // título de la pestaña
         viaje,
         imagenGrande: nombreImagenGrande(viaje.imagen),
         pocasPlazas: viaje.disponibles <= UMBRAL_POCAS_PLAZAS,
+        empezado: haEmpezado(viaje),
+        maxPlazas: Math.min(PLAZAS_POR_PEDIDO.max, viaje.disponibles),
         otrosViajes
-    })
+    };
+};
+
+// Muestra viaje por su slug
+const paginaDetalleViaje = async (req, res, next) => {
+    const datos = await datosDeFicha(req.params.slug);
+
+    // Slug inexistente -> 404
+    if (!datos) {
+        return next();
+    }
+
+    res.render('viaje', datos);
 }
 
 export {

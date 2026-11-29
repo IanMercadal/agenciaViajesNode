@@ -53,8 +53,42 @@ block contenido
                                         small Plazas
                                         | #{textoPlazas(viaje.disponibles)}
 
-                            //- En el paso de pedidos, aquí irá el botón "Reservar"
-                            p.ficha-resumen__aviso Las reservas online llegan muy pronto
+                            //- Reserva: el contenido depende del viaje y de quién lo mira
+                            if empezado
+                                p.ficha-resumen__aviso Este viaje ya ha salido
+                            else if viaje.disponibles === 0
+                                p.ficha-resumen__aviso No quedan plazas
+                            else if !usuario
+                                a.btn.btn-success.btn-block(href="/login") Inicia sesión para reservar
+                            else if usuario.rol !== 'cliente'
+                                p.ficha-resumen__aviso Las reservas las hacen los clientes desde su cuenta
+                            else
+                                - const elegidas = Math.min(Math.max(Number.parseInt(plazasElegidas, 10) || 1, 1), maxPlazas)
+                                if errorReserva
+                                    .alert.alert-danger.text-center= errorReserva
+                                form.ficha-reserva(action=`/viajes/${viaje.slug}/reservar` method="POST")
+                                    input(type="hidden" name="_csrf" value=csrfToken)
+                                    label(for="plazas") Número de plazas
+                                    .ficha-reserva__fila
+                                        select#plazas.form-control(name="plazas")
+                                            - for (let n = 1; n <= maxPlazas; n++)
+                                                option(value=n selected=n === elegidas)= textoPlazas(n)
+                                        button.btn.btn-success(type="submit") Reservar
+                                    p.ficha-reserva__total
+                                        | Total:
+                                        strong#total-reserva(data-precio=viaje.precio)= formatearPrecio(viaje.precio * elegidas)
+                                    p.ficha-reserva__nota Pago simulado: la reserva queda confirmada al momento.
+                                //- Actualiza el total al cambiar las plazas (sin JS se ve el del valor inicial)
+                                script.
+                                    (function () {
+                                        var selector = document.getElementById('plazas');
+                                        var total = document.getElementById('total-reserva');
+                                        if (!selector || !total) return;
+                                        var formato = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                                        selector.addEventListener('change', function () {
+                                            total.textContent = formato.format(Number(total.dataset.precio) * Number(selector.value));
+                                        });
+                                    })();
 
                         p.ficha-descripcion= viaje.descripcion
 

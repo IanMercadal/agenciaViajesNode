@@ -10,6 +10,8 @@ import {
 import {
     paginaRegistro, registrar, paginaLogin, login, logout, soloSinSesion
 } from '../controllers/authController.js';
+import { reservarViaje } from '../controllers/pedidosController.js';
+import { requiereCliente } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -17,6 +19,7 @@ router.get('/', paginaInicio);
 router.get('/nosotros', paginaNosotros);
 router.get('/viajes', paginaViajes);
 router.get('/viajes/:slug', paginaDetalleViaje);
+router.post('/viajes/:slug/reservar', requiereCliente, reservarViaje);
 router.get('/testimoniales', paginaTestimoniales);
 router.post('/testimoniales', guardarTestimonial);
 

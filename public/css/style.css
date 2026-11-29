@@ -753,3 +753,34 @@ header .nav .btn-cuenta--contorno:hover,
         max-height: 300px;
     }
 }
+
+/* Formulario de reserva (ficha de viaje) */
+.ficha-reserva label {
+    font-weight: 700;
+    margin-bottom: .4rem;
+}
+.ficha-reserva__fila {
+    display: flex;
+    gap: .75rem;
+}
+.ficha-reserva__fila select {
+    flex: 1;
+    height: auto;
+}
+.ficha-reserva__fila .btn-success {
+    padding: .5rem 1.75rem;
+}
+.ficha-reserva__total {
+    display: flex;
+    justify-content: space-between;
+    margin: 1rem 0 .25rem;
+    font-size: 1.05rem;
+}
+.ficha-reserva__total strong {
+    color: #DC135F;
+}
+.ficha-reserva__nota {
+    margin: 0;
+    color: #777;
+    font-size: .85rem;
+}
