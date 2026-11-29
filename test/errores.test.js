@@ -5,6 +5,21 @@ import request from 'supertest';
 import app from '../app.js';
 import db from '../config/db.js';
 import { Viaje } from '../models/Viaje.js';
+import { Testimonial } from '../models/Testimoniales.js';
+import { ConnectionError, DatabaseError, UniqueConstraintError } from 'sequelize';
+import { estadoHttpDelError } from '../utils/errores.js';
+
+// Silencia los logs esperados de los errores provocados en estos tests
+const silenciarLogs = t => {
+    t.mock.method(console, 'error', () => {});
+    t.mock.method(console, 'warn', () => {});
+};
+
+const formularioValido = {
+    nombre: 'Test',
+    correo: 'errores@test.local',
+    mensaje: 'Mensaje de prueba válido'
+};
 
 after(async () => {
     await db.close();
@@ -35,4 +50,67 @@ test('un error en un controlador devuelve 500 en vez de dejar la petición colga
     assert.equal(res.status, 500);
     assert.match(res.text, /Error del servidor/);
     assert.ok(!res.text.includes('fallo forzado'), 'no expone el mensaje interno');
+});
+
+test('un formulario de más de 10 kB se responde con 413', async (t) => {
+    silenciarLogs(t);
+    const res = await request(app).post('/testimoniales').type('form')
+        .send({ ...formularioValido, mensaje: 'a'.repeat(20_000) }).timeout(3000);
+    assert.equal(res.status, 413);
+    assert.match(res.text, /Solicitud no válida/);
+});
+
+test('un cuerpo JSON no provoca un error 500 (no hay API JSON)', async () => {
+    const res = await request(app).post('/testimoniales')
+        .set('Content-Type', 'application/json').send('{malformado').timeout(3000);
+    assert.equal(res.status, 200);
+    assert.match(res.text, /alert-danger/);
+});
+
+test('un error de restricción única al guardar se responde con 400', async (t) => {
+    silenciarLogs(t);
+    t.mock.method(Testimonial.prototype, 'save', async () => {
+        throw new UniqueConstraintError({ message: 'duplicado' });
+    });
+    const res = await request(app).post('/testimoniales').type('form').send(formularioValido).timeout(3000);
+    assert.equal(res.status, 400);
+    assert.match(res.text, /Solicitud no válida/);
+});
+
+test('una restricción CHECK violada en MySQL se responde con 400', async (t) => {
+    silenciarLogs(t);
+    t.mock.method(Testimonial.prototype, 'save', async () => {
+        const original = Object.assign(new Error('Check constraint violated'), { code: 'ER_CHECK_CONSTRAINT_VIOLATED' });
+        throw new DatabaseError(original);
+    });
+    const res = await request(app).post('/testimoniales').type('form').send(formularioValido).timeout(3000);
+    assert.equal(res.status, 400);
+});
+
+test('estadoHttpDelError distingue errores de datos de fallos del servidor', () => {
+    assert.equal(estadoHttpDelError(new UniqueConstraintError({})), 400);
+    assert.equal(estadoHttpDelError(Object.assign(new Error('x'), { status: 413 })), 413);
+    assert.equal(estadoHttpDelError(new DatabaseError(Object.assign(new Error('x'), { code: 'ER_LOCK_DEADLOCK' }))), 500);
+    assert.equal(estadoHttpDelError(new Error('inesperado')), 500);
+});
+
+for (const ruta of ['/', '/viajes', '/viajes/viaje-a-canada', '/testimoniales']) {
+    test(`con la base de datos caída, ${ruta} responde 500 sin quedarse colgada`, async (t) => {
+        silenciarLogs(t);
+        const caida = async () => { throw new ConnectionError(new Error('BD caída')); };
+        for (const modelo of [Viaje, Testimonial]) {
+            t.mock.method(modelo, 'findAll', caida);
+            t.mock.method(modelo, 'findOne', caida);
+        }
+        const res = await request(app).get(ruta).timeout(3000);
+        assert.equal(res.status, 500);
+        assert.match(res.text, /Error del servidor/);
+    });
+}
+
+test('con la base de datos caída, enviar un testimonio responde 500', async (t) => {
+    silenciarLogs(t);
+    t.mock.method(Testimonial.prototype, 'save', async () => { throw new ConnectionError(new Error('BD caída')); });
+    const res = await request(app).post('/testimoniales').type('form').send(formularioValido).timeout(3000);
+    assert.equal(res.status, 500);
 });
