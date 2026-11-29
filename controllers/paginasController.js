@@ -8,7 +8,7 @@ const paginaInicio = async (req, res) => { // req -> Lo que enviamos : res -> lo
 
     // Consultar 3 viajes y 3 testimoniales en paralelo
     const [viajes, testimoniales] = await Promise.all([
-        Viaje.findAll({limit: 3}),
+        Viaje.findAll({ limit: 3, order: [['fecha_ida', 'ASC']] }),
         Testimonial.findAll({limit: 3})
     ]);
 
@@ -28,8 +28,7 @@ const paginaNosotros = (req, res) => {
 
 const paginaViajes = async (req, res) => {
     // Consultar BD
-    const viajes = await Viaje.findAll();
-    console.log(viajes);
+    const viajes = await Viaje.findAll({ order: [['fecha_ida', 'ASC']] });
 
     res.render('viajes', {
         pagina: 'Próximos Viajes',

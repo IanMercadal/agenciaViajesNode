@@ -4,6 +4,7 @@ import { formatearFecha, formatearPrecio } from './utils/formato.js';
 
 // Configuración de la aplicación Express (sin arrancar el servidor)
 const app = express();
+app.disable('x-powered-by');
 
 app.set('view engine', 'pug');
 app.set('views', './views');

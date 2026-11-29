@@ -1,0 +1,33 @@
+import './helpers.js';
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import app from '../app.js';
+import db from '../config/db.js';
+
+after(async () => {
+    await db.close();
+});
+
+test('el HTML empieza por un doctype válido y está en español', async () => {
+    const res = await request(app).get('/');
+    assert.match(res.text, /^<!DOCTYPE html>/);
+    assert.match(res.text, /<html lang="es">/);
+});
+
+test('no se expone la cabecera X-Powered-By', async () => {
+    const res = await request(app).get('/');
+    assert.equal(res.headers['x-powered-by'], undefined);
+});
+
+test('las tarjetas de testimonios tienen el texto dentro del blockquote', async () => {
+    const res = await request(app).get('/testimoniales');
+    assert.match(res.text, /<div class="card-body"><blockquote class="blockquote mb-0"><p>/);
+    assert.ok(!res.text.includes('class="card body"'));
+});
+
+test('los viajes se listan ordenados por fecha de salida', async () => {
+    const res = await request(app).get('/viajes');
+    const titulos = [...res.text.matchAll(/<h2>(Viaje a [^<]+)<\/h2>/g)].map(m => m[1]);
+    assert.deepEqual(titulos.slice(0, 2), ['Viaje a Canadá', 'Viaje a Grecia']);
+});
