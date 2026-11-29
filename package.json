@@ -24,7 +24,7 @@
     "express": "^4.22.3",
     "mysql2": "^3.24.6",
     "pug": "^3.0.4",
-    "sequelize": "^7.0.0-alpha.4"
+    "sequelize": "^6.37.8"
   },
   "devDependencies": {
     "nodemon": "^2.0.22",
