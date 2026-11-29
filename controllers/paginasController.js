@@ -20,9 +20,21 @@ const paginaInicio = async (req, res) => { // req -> Lo que enviamos : res -> lo
     });
 };
 
-const paginaNosotros = (req, res) => {
+const paginaNosotros = async (req, res) => {
+    // Cifras reales de la agencia, calculadas desde la base de datos
+    const [destinos, plazas, opiniones] = await Promise.all([
+        Viaje.count(),
+        Viaje.sum('disponibles'),
+        Testimonial.count()
+    ]);
+
     res.render('nosotros', {
-        pagina: 'Nosotros'
+        pagina: 'Nosotros',
+        cifras: {
+            destinos,
+            plazas: plazas ?? 0, // sum() devuelve null si no hay viajes
+            opiniones
+        }
     });
 };
 

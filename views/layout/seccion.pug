@@ -1,10 +1,11 @@
 //- Piezas comunes de las secciones de contenido
 
-//- Encabezado: palabra manuscrita (como "aventura" en el slider) sobre el título
-mixin cabeceraSeccion(antetitulo, titulo)
-    header.seccion__cabecera
+//- Encabezado: palabra manuscrita (como "aventura" en el slider) sobre el título.
+//- nivel: 'h2' por defecto; 'h1' cuando es el título principal de la página.
+mixin cabeceraSeccion(antetitulo, titulo, nivel = 'h2')
+    header.seccion__cabecera(class=attributes.class)
         span.seccion__antetitulo= antetitulo
-        h2.seccion__titulo= titulo
+        #{nivel}.seccion__titulo= titulo
 
 //- Enlace al final de una sección
 mixin enlaceSeccion(texto, href)

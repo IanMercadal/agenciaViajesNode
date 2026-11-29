@@ -20,7 +20,7 @@ test('no queda texto de relleno (lorem ipsum)', async () => {
 
 test('los tres iconos de Nosotros tienen títulos distintos', async () => {
     const res = await request(app).get('/nosotros');
-    const titulos = [...res.text.matchAll(/<h2 class="mb-4">([^<]+)<\/h2>/g)].map(m => m[1].trim());
+    const titulos = [...res.text.matchAll(/<div class="tarjeta-valor"><img src="[^"]+" alt=""><h3>([^<]+)<\/h3>/g)].map(m => m[1].trim());
     assert.deepEqual(titulos, ['Seguridad', 'Destinos', 'Precios']);
 });
 

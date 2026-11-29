@@ -1,30 +1,60 @@
 extends ./layout/index
+include ./layout/seccion
 
 block contenido
-    main.container.mt-5
-        .row
-            .col-md-5
-                img(src="img/nosotros.jpg", alt="Nuestro equipo", class="img-fluid")
-            .col-md-7
-                h1= pagina
-                blockquote Creemos que viajar es la mejor forma de aprender, desconectar y volver a casa con historias que contar.
+    main
+        //- 1. Presentación
+        section.seccion
+            .container
+                .row.align-items-center
+                    .col-md-5.mb-5.mb-md-0
+                        img.nosotros-foto(src="/img/nosotros.jpg", alt="Torre Eiffel al atardecer, en París")
+                    .col-md-7.pl-md-5
+                        +cabeceraSeccion('nuestra historia', pagina, 'h1')(class="text-md-left")
+                        blockquote.cita-destacada
+                            p Creemos que viajar es la mejor forma de aprender, desconectar y volver a casa con historias que contar.
 
-                p Somos una agencia especializada en viajes en grupo reducido. Diseñamos cada itinerario pensando en el equilibrio entre visitas imprescindibles, tiempo libre y experiencias locales que no aparecen en las guías.
+                        p Somos una agencia especializada en viajes en grupo reducido. Diseñamos cada itinerario pensando en el equilibrio entre visitas imprescindibles, tiempo libre y experiencias locales que no aparecen en las guías.
 
-                p Nuestro equipo acompaña a cada viajero desde la reserva hasta la vuelta: resolvemos dudas, gestionamos los traslados y estamos disponibles durante todo el viaje para que solo tengas que preocuparte de disfrutar.
+                        p Nuestro equipo acompaña a cada viajero desde la reserva hasta la vuelta: resolvemos dudas, gestionamos los traslados y estamos disponibles durante todo el viaje para que solo tengas que preocuparte de disfrutar.
 
-            .listado-iconos
-                .container.mt-5.py-5.text-center
-                    .row
-                        .col-md-4
-                            img(src="img/icono_seguridad.svg", alt="icono seguridad" class="img-fluid mb-4")
-                            h2.mb-4 Seguridad
+        //- 2. Cifras reales (calculadas desde la base de datos)
+        section.cifras(aria-label="La agencia en cifras")
+            .container
+                ul.cifras__lista
+                    li
+                        strong.cifras__numero= cifras.destinos
+                        span.cifras__etiqueta= cifras.destinos === 1 ? 'destino' : 'destinos'
+                    li
+                        strong.cifras__numero= cifras.plazas
+                        span.cifras__etiqueta plazas disponibles
+                    li
+                        strong.cifras__numero= cifras.opiniones
+                        span.cifras__etiqueta opiniones de viajeros
+
+        //- 3. Valores
+        section.seccion.seccion--gris
+            .container
+                +cabeceraSeccion('por qué elegirnos', 'Nuestro compromiso')
+                .row
+                    .col-md-4.mb-4.mb-md-0
+                        .tarjeta-valor
+                            img(src="/img/icono_seguridad.svg", alt="")
+                            h3 Seguridad
                             p Seguro de viaje incluido, asistencia 24 horas y guías profesionales en cada destino.
-                        .col-md-4
-                            img(src="img/icono_destinos.svg", alt="icono destino" class="img-fluid mb-4")
-                            h2.mb-4 Destinos
+                    .col-md-4.mb-4.mb-md-0
+                        .tarjeta-valor
+                            img(src="/img/icono_destinos.svg", alt="")
+                            h3 Destinos
                             p Seis destinos en tres continentes, con salidas programadas a lo largo de todo el año.
-                        .col-md-4
-                            img(src="img/icono_precios.svg", alt="icono precio" class="img-fluid mb-4")
-                            h2.mb-4 Precios
+                    .col-md-4
+                        .tarjeta-valor
+                            img(src="/img/icono_precios.svg", alt="")
+                            h3 Precios
                             p Precios cerrados y sin sorpresas: vuelos, alojamiento y excursiones incluidos.
+
+        //- 4. Llamada a la acción
+        section.seccion.llamada-accion
+            .container
+                +cabeceraSeccion('¿te vienes?', 'Tu próxima aventura te espera')
+                a.btn.btn-success.llamada-accion__boton(href="/viajes") Ver próximos viajes
