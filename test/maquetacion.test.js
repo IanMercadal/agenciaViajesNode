@@ -31,3 +31,11 @@ test('los viajes se listan ordenados por fecha de salida', async () => {
     const titulos = [...res.text.matchAll(/<h2>(Viaje a [^<]+)<\/h2>/g)].map(m => m[1]);
     assert.deepEqual(titulos.slice(0, 2), ['Viaje a Canadá', 'Viaje a Grecia']);
 });
+
+test('se carga Nunito Sans y es la fuente del texto', async () => {
+    const res = await request(app).get('/');
+    assert.match(res.text, /fonts\.googleapis\.com\/css2\?[^"]*family=Nunito\+Sans:wght@400;700/);
+    const css = await request(app).get('/css/style.css');
+    assert.match(css.text, /body \{\s*font-family: 'Nunito Sans', sans-serif;/);
+    assert.ok(!css.text.includes('Open Sans'), 'no quedan referencias a la fuente que nunca se cargaba');
+});

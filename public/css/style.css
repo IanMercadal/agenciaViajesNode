@@ -1,10 +1,7 @@
-:root {
-    font-family: 'Staatliches', cursive;
-    font-family: 'Covered By Your Grace', cursive;
-    font-family: 'Open Sans', sans-serif;
-}
+/* Tipografías: Staatliches para titulares, menús y botones; Covered By Your Grace
+   para el acento del slider; Nunito Sans para el resto del texto. */
 body {
-    font-family: 'Open Sans', sans-serif;
+    font-family: 'Nunito Sans', sans-serif;
 }
 h1, h2, h3 {
     font-family: 'Staatliches', cursive;
