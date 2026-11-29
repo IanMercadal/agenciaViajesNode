@@ -1,5 +1,6 @@
 import { ValidationError, UniqueConstraintError, ForeignKeyConstraintError, fn, col } from 'sequelize';
 import db from '../config/db.js';
+import { SOLO_CONFIRMADOS } from '../models/Pedido.js';
 import { Viaje, Pedido } from '../models/asociaciones.js';
 import {
     generarSlug, imagenesDisponibles, fechaDesdeFormulario, fechaParaFormulario
@@ -37,9 +38,9 @@ const datosParaElModelo = valores => {
     };
 };
 
-// Plazas ya vendidas de un viaje (dentro de la transacción si se indica)
+// Plazas ya vendidas de un viaje: sólo pedidos confirmados (dentro de la transacción si se indica)
 const plazasVendidas = async (viajeId, transaction) =>
-    (await Pedido.sum('plazas', { where: { viaje_id: viajeId }, transaction })) ?? 0;
+    (await Pedido.sum('plazas', { where: { viaje_id: viajeId, ...SOLO_CONFIRMADOS }, transaction })) ?? 0;
 
 export const textoVendidas = n => n === 1 ? '1 plaza vendida' : `${n} plazas vendidas`;
 
@@ -96,8 +97,9 @@ const mostrarFormulario = (res, { pagina, accion, valores, errores, vendidas = 0
 export const listado = async (req, res) => {
     const [viajes, ventas] = await Promise.all([
         Viaje.findAll({ order: [['fecha_ida', 'ASC']] }),
-        // Plazas vendidas por viaje en una sola consulta
+        // Plazas vendidas por viaje (pedidos confirmados) en una sola consulta
         Pedido.findAll({
+            where: SOLO_CONFIRMADOS,
             attributes: ['viaje_id', [fn('SUM', col('plazas')), 'vendidas']],
             group: ['viaje_id'],
             raw: true

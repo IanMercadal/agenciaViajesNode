@@ -46,6 +46,7 @@ CREATE TABLE usuarios (
 
 -- 6. Crear tabla pedidos (reservas). Precio y total se guardan en el momento de
 --    la compra; un viaje o usuario con pedidos no se puede borrar (RESTRICT).
+--    Un pedido cancelado se conserva (estado + fecha); sus plazas ya no cuentan.
 CREATE TABLE pedidos (
     id               INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
     usuario_id       INT UNSIGNED     NOT NULL,
@@ -54,13 +55,16 @@ CREATE TABLE pedidos (
     precio_unitario  DECIMAL(10,2)    NOT NULL,
     total            DECIMAL(10,2)    NOT NULL,
     creado_en        DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado           ENUM('confirmado', 'cancelado') NOT NULL DEFAULT 'confirmado',
+    cancelado_en     DATETIME         NULL,
     KEY ix_pedidos_usuario (usuario_id, creado_en),
-    KEY ix_pedidos_viaje (viaje_id),
+    KEY ix_pedidos_viaje (viaje_id, estado),
     CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT,
     CONSTRAINT fk_pedidos_viaje   FOREIGN KEY (viaje_id)   REFERENCES viajes(id)   ON DELETE RESTRICT,
     CONSTRAINT ck_pedidos_plazas  CHECK (plazas BETWEEN 1 AND 5),
     CONSTRAINT ck_pedidos_precio  CHECK (precio_unitario >= 0),
-    CONSTRAINT ck_pedidos_total   CHECK (total = precio_unitario * plazas)
+    CONSTRAINT ck_pedidos_total   CHECK (total = precio_unitario * plazas),
+    CONSTRAINT ck_pedidos_cancelacion CHECK ((estado = 'cancelado') = (cancelado_en IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. Crear tabla testimoniales (reseñas). Las escritas por un cliente llevan su

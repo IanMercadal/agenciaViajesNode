@@ -1,5 +1,6 @@
 import { ValidationError, UniqueConstraintError } from 'sequelize';
 import { Viaje, Pedido, Testimonial } from '../models/asociaciones.js';
+import { SOLO_CONFIRMADOS } from '../models/Pedido.js';
 
 // Error de negocio con uno o varios mensajes que se muestran tal cual al usuario
 export class ErrorResena extends Error {
@@ -14,14 +15,14 @@ export class ErrorResena extends Error {
 const YA_RESENADO = 'Ya has reseñado este viaje';
 
 /**
- * Pedido de un cliente con su viaje.
+ * Pedido confirmado de un cliente con su viaje (un pedido cancelado no permite reseñar).
  * Devuelve null si el id no es válido o el pedido es de otra persona: así no se
  * distingue un pedido ajeno de uno inexistente (ambos dan 404).
  */
 export const pedidoDelCliente = async (usuario, id) => {
     if (!usuario || usuario.rol !== 'cliente' || !/^\d+$/.test(String(id ?? ''))) return null;
     return Pedido.findOne({
-        where: { id: Number(id), usuario_id: usuario.id },
+        where: { id: Number(id), usuario_id: usuario.id, ...SOLO_CONFIRMADOS },
         include: [{ model: Viaje, as: 'viaje' }]
     });
 };

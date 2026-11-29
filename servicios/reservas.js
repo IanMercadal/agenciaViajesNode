@@ -1,6 +1,6 @@
 import db from '../config/db.js';
 import { Viaje, Pedido } from '../models/asociaciones.js';
-import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE } from '../models/Pedido.js';
+import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE, SOLO_CONFIRMADOS } from '../models/Pedido.js';
 import { haEmpezado } from '../utils/formato.js';
 
 // Error de negocio: su mensaje se muestra tal cual al usuario
@@ -17,9 +17,9 @@ const leerPlazas = valor => {
     return /^\d+$/.test(texto) ? Number(texto) : null;
 };
 
-// Plazas que un cliente ya tiene en un viaje (dentro de la transacción si se indica)
+// Plazas que un cliente tiene en un viaje: sólo pedidos confirmados (dentro de la transacción si se indica)
 export const plazasDelCliente = async (usuarioId, viajeId, transaction) =>
-    (await Pedido.sum('plazas', { where: { usuario_id: usuarioId, viaje_id: viajeId }, transaction })) ?? 0;
+    (await Pedido.sum('plazas', { where: { usuario_id: usuarioId, viaje_id: viajeId, ...SOLO_CONFIRMADOS }, transaction })) ?? 0;
 
 const textoPlazas = n => n === 1 ? '1 plaza' : `${n} plazas`;
 

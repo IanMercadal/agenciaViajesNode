@@ -7,6 +7,12 @@ export const PLAZAS_POR_PEDIDO = { min: 1, max: 5 };
 // Máximo de plazas que un cliente puede acumular en un mismo viaje (sumando sus pedidos)
 export const PLAZAS_POR_CLIENTE = 5;
 
+// Un pedido cancelado se conserva; sus plazas dejan de contar como vendidas
+export const ESTADOS = { confirmado: 'confirmado', cancelado: 'cancelado' };
+
+// Filtro para sumar o comprobar sólo los pedidos que cuentan (los confirmados)
+export const SOLO_CONFIRMADOS = { estado: ESTADOS.confirmado };
+
 // Pedido (reserva) de un cliente. Las mismas normas existen en db/init.sql.
 export const Pedido = db.define('pedidos', {
     usuario_id: {
@@ -46,6 +52,18 @@ export const Pedido = db.define('pedidos', {
         type: DataTypes.DECIMAL(10, 2),
         allowNull: false,
         validate: reglas('El total', precio('El total'))
+    },
+    estado: {
+        type: DataTypes.ENUM(ESTADOS.confirmado, ESTADOS.cancelado),
+        allowNull: false,
+        defaultValue: ESTADOS.confirmado,
+        validate: {
+            isIn: { args: [Object.values(ESTADOS)], msg: 'El estado del pedido no es válido' }
+        }
+    },
+    cancelado_en: {
+        type: DataTypes.DATE,
+        allowNull: true
     }
 }, {
     timestamps: true,
@@ -57,6 +75,12 @@ export const Pedido = db.define('pedidos', {
             const centimos = valor => Math.round(Number(valor) * 100);
             if (centimos(this.total) !== centimos(this.precio_unitario) * Number(this.plazas)) {
                 throw new Error('El total no coincide con el precio por las plazas');
+            }
+        },
+        // Cancelado <=> tiene fecha de cancelación (también es una CHECK en la BD)
+        cancelacionCoherente() {
+            if ((this.estado === ESTADOS.cancelado) !== (this.cancelado_en != null)) {
+                throw new Error('Un pedido cancelado debe tener fecha de cancelación y uno confirmado no');
             }
         }
     }
