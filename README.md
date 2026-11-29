@@ -9,9 +9,10 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 ## ✨ Funcionalidades
 
 - Listado de destinos de viaje y página de detalle de cada viaje.
-- Sección de testimoniales: los usuarios pueden dejar su opinión, con validación en servidor.
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
-- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes**: listado, alta, edición y borrado. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`.
+- **Reservas**: los clientes reservan de 1 a 10 plazas desde la ficha del viaje (pago simulado) y las consultan en **Mis pedidos**. No se pueden reservar viajes que ya han salido.
+- **Reseñas verificadas**: sólo quien ha reservado puede opinar, una vez por pedido, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
+- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado, alta, edición y borrado), **listado de pedidos** y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -41,8 +42,8 @@ El proyecto sigue el patrón **MVC**:
 
 Las normas de los datos se aplican en tres capas:
 
-1. **Base de datos** (`db/init.sql`): tipos, campos obligatorios, `slug` único y restricciones `CHECK` (la vuelta es posterior a la ida y el precio no es negativo). Es la última barrera.
-2. **Modelos** (`models/`): fuente única de las reglas (longitudes, formatos de correo, slug e imagen, importes y plazas) con mensajes en español. Cualquier vía de escritura las cumple.
+1. **Base de datos** (`db/init.sql`): tipos, campos obligatorios, `slug` único, una reseña por pedido y restricciones `CHECK` (la vuelta es posterior a la ida, el precio no es negativo y la puntuación va de 1 a 5). Es la última barrera.
+2. **Modelos** (`models/`): fuente única de las reglas (longitudes, formatos de correo, slug e imagen, importes, plazas y puntuación) con mensajes en español. Cualquier vía de escritura las cumple.
 3. **Controladores**: convierten la entrada en texto y muestran los errores del modelo en el formulario.
 
 ### Seguridad de las cuentas
@@ -51,6 +52,12 @@ Las normas de los datos se aplican en tres capas:
 - La sesión es una **cookie firmada** (`httpOnly`, `sameSite=lax`) que sólo contiene el id del usuario y el token CSRF. El usuario y su rol se leen de la base de datos en cada petición.
 - Todos los formularios `POST` llevan un **token CSRF**; sin él la petición se rechaza con 403.
 - El registro siempre crea cuentas de `cliente`; el inicio de sesión no revela si un correo está registrado.
+
+### Reservas sin vender plazas de más
+
+La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: el viaje se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar viajes o usuarios con pedidos.
+
+Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) y la clave única de `pedido_id` garantiza una reseña por pedido aunque el formulario se envíe dos veces a la vez.
 
 Los errores causados por los datos de la petición se responden con 400 (o 413 si el formulario supera los 10 kB) y los fallos del servidor con 500, siempre con una página propia y sin detalles internos.
 
@@ -64,7 +71,7 @@ cd agenciaViajesNode
 docker compose up --build
 ```
 
-La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes (con fechas siempre futuras), testimoniales y usuarios de ejemplo.
+La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes (con fechas siempre futuras), reseñas, usuarios y pedidos de ejemplo.
 
 ### 👥 Usuarios de demostración
 
@@ -73,7 +80,7 @@ La aplicación estará disponible en `http://localhost:4000`. La base de datos s
 | Administrador | `admin@agencia.test` | `demo1234` |
 | Cliente | `cliente@agencia.test` | `demo1234` |
 
-> ℹ️ Son cuentas de ejemplo creadas por `db/init.sql`, sólo para uso local. También puedes registrar una cuenta nueva (siempre de cliente).
+> ℹ️ Son cuentas de ejemplo creadas por `db/init.sql`, sólo para uso local. También puedes registrar una cuenta nueva (siempre de cliente). El cliente de demostración tiene dos pedidos sin reseñar, así que puede probar a escribir una reseña desde *Mis pedidos*.
 
 | Acción | Comando |
 |--------|---------|
@@ -109,7 +116,7 @@ npm install
 
 ### 2. Preparar la base de datos
 
-El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes** y **testimoniales** y los datos de ejemplo. Puede ejecutarse de nuevo para volver al estado inicial:
+El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes**, **usuarios**, **pedidos** y **testimoniales** (reseñas) y los datos de ejemplo. Puede ejecutarse de nuevo para volver al estado inicial:
 
 ```bash
 mysql -u <usuario> -p < db/init.sql
@@ -160,7 +167,7 @@ npm install
 npm test
 ```
 
-Se ejecutan también en cada push mediante GitHub Actions. Los testimonios que crean los tests usan correos `@test.local` y se borran al terminar.
+Se ejecutan también en cada push mediante GitHub Actions. Los datos que crean los tests (viajes con slug `test-`, usuarios con correo `@test.local` y sus pedidos y reseñas) se borran al terminar.
 
 ## 📁 Estructura del proyecto
 
@@ -173,6 +180,7 @@ agenciaViajesNode/
 ├── middlewares/          # Sesión, CSRF y control de acceso por rol
 ├── models/               # Modelos de Sequelize
 ├── routes/               # Definición de rutas
+├── servicios/            # Lógica de negocio (reservas con transacción y reseñas)
 ├── test/                 # Tests de integración y unitarios
 ├── utils/                # Formato, contraseñas y clasificación de errores
 ├── views/                # Plantillas PUG
@@ -186,8 +194,8 @@ agenciaViajesNode/
 
 ## 🔮 Posibles mejoras
 
-- Pedidos de viajes: sólo los clientes con un pedido podrán escribir una reseña.
-- Pedidos y reseñas en el panel de administración.
+- Permitir reseñar sólo cuando el viaje ya ha terminado.
+- Cancelación de pedidos devolviendo las plazas.
 - Mostrar sólo los viajes futuros.
 
 ## 👤 Autor
