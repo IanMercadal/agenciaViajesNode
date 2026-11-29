@@ -11,8 +11,9 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 - Listado de destinos de viaje y página de detalle de cada viaje.
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
 - **Reservas**: los clientes reservan plazas desde la ficha del viaje (pago simulado) y las consultan en **Mis pedidos**. Cada cliente puede tener como máximo 5 plazas por viaje, sumando todos sus pedidos. No se pueden reservar viajes que ya han salido.
+- **Cancelación de reservas**: mientras el viaje no haya salido, el cliente puede cancelar un pedido desde *Mis pedidos*. Sus plazas vuelven a estar libres y el pedido se conserva como historial, marcado como cancelado con su fecha.
 - **Reseñas verificadas**: sólo quien ha reservado puede opinar, una vez por viaje aunque tenga varios pedidos, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
-- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado con plazas libres y vendidas, alta, edición y borrado), **listado de pedidos** y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
+- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado con plazas libres y vendidas, alta, edición y borrado), **listado de pedidos** con su estado y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -56,6 +57,8 @@ Las normas de los datos se aplican en tres capas:
 ### Reservas sin vender plazas de más
 
 La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: el viaje se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Con el viaje bloqueado también se suman las plazas que el cliente ya tiene en él, así que ni con varios pedidos ni con dos pestañas a la vez puede pasar del máximo de 5. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar viajes o usuarios con pedidos. Desde el panel, el administrador edita la **capacidad** del viaje y no las plazas libres: al guardar, con el viaje también bloqueado, las libres se recalculan como capacidad menos plazas vendidas en ese momento, así un formulario abierto antes de una reserva no puede devolver plazas ya vendidas.
+
+La cancelación sigue el mismo patrón: bloquea primero el viaje y después el pedido (el mismo orden que la reserva y la edición, para evitar esperas cruzadas), marca el pedido como `cancelado` y devuelve sus plazas en la misma transacción. Si llegan dos cancelaciones del mismo pedido a la vez, sólo la primera devuelve las plazas. Las plazas vendidas, la capacidad y el límite por cliente sólo cuentan los pedidos confirmados, y una restricción `CHECK` exige que todo pedido cancelado tenga su fecha de cancelación.
 
 Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) y la clave única `(usuario_id, viaje_id)` garantiza una reseña por cliente y viaje, aunque tenga varios pedidos del mismo viaje o envíe el formulario dos veces a la vez. Así nadie puede inflar o hundir la media de un viaje.
 
@@ -195,7 +198,7 @@ agenciaViajesNode/
 ## 🔮 Posibles mejoras
 
 - Permitir reseñar sólo cuando el viaje ya ha terminado.
-- Cancelación de pedidos devolviendo las plazas.
+- Plazo de cancelación (por ejemplo, hasta 7 días antes de la salida).
 - Mostrar sólo los viajes futuros.
 
 ## 👤 Autor
