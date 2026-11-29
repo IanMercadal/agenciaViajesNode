@@ -1,11 +1,32 @@
-footer.container.py-5 
-    .row 
-        .col-md-6 
-            nav.nav.footer.justify-content-center.justify-content-md-start 
-                a.nav-link(href="/nosotros") Nosotros 
-                a.nav-link(href="/viajes") Viajes
-                a.nav-link(href="/testimoniales") Testimoniales
-        .col 
-            p.copyright.text-center.text-md-right
-                | Todos los derechos reservados 
-                span= actualYear
+footer.footer-sitio
+    .container
+        .row.footer-sitio__columnas
+            //- Marca
+            .col-md-5.mb-4.mb-md-0
+                a.footer-sitio__logo(href="/")
+                    img(src="/img/logo.svg" alt="Agencia de Viajes" width="180")
+                p.footer-sitio__lema Viajes en grupo reducido a destinos de tres continentes, con todo organizado para que solo tengas que disfrutar.
+
+            //- Navegación del sitio
+            .col-6.col-md-3.offset-md-1
+                h2.footer-sitio__titulo Explora
+                nav.footer-sitio__enlaces(aria-label="Pie de página")
+                    a(href="/viajes") Próximos viajes
+                    a(href="/nosotros") Nosotros
+                    a(href="/testimoniales") Testimoniales
+
+            //- Cuenta (según la sesión)
+            .col-6.col-md-3
+                h2.footer-sitio__titulo Tu cuenta
+                .footer-sitio__enlaces
+                    if usuario
+                        if usuario.rol === 'admin'
+                            a(href="/admin") Panel de administración
+                        span.footer-sitio__usuario= usuario.nombre
+                    else
+                        a(href="/login") Iniciar sesión
+                        a(href="/registro") Crear cuenta
+
+        .footer-sitio__legal
+            p.mb-0 © #{actualYear} #{nombresitio}
+            p.mb-0 Proyecto de portafolio · Datos de demostración

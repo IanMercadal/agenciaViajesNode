@@ -86,12 +86,6 @@ header .nav a {
     font-size: 2rem;
     color: white;
 }
-footer .nav a,
-.copyright {
-    font-family: 'Staatliches', cursive;
-    font-size: 1.6rem;
-    color: black;
-}
 .listado-iconos {
     background-color: rgb(245, 245, 245);
 }
@@ -311,4 +305,82 @@ header .nav .btn-cuenta--contorno:hover,
 }
 .panel-acceso h2 {
     font-size: 2rem;
+}
+
+/* ── Pie de página ──
+   Fondo: el cian del sitio oscurecido (#0E7F93) para que el texto blanco
+   pequeño tenga contraste suficiente; franja rosa arriba como acento. */
+.footer-sitio {
+    margin-top: 4rem;
+    background-color: #0E7F93;
+    border-top: 6px solid #DC135F;
+    color: white;
+    padding: 3rem 0 1.5rem;
+}
+.footer-sitio__lema {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin: 1rem 0 0;
+    max-width: 22rem;
+}
+.footer-sitio__titulo {
+    font-family: 'Staatliches', cursive;
+    font-size: 1.6rem;
+    color: white;
+    margin-bottom: .75rem;
+}
+.footer-sitio__enlaces {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+}
+.footer-sitio__enlaces a,
+.footer-sitio__usuario {
+    color: white;
+    font-size: 1rem;
+}
+.footer-sitio__enlaces a:hover,
+.footer-sitio__enlaces a:focus {
+    color: white;
+    text-decoration: underline;
+}
+.footer-sitio a:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+.footer-sitio__usuario {
+    opacity: .85;
+}
+.footer-sitio__legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .5rem 2rem;
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, .35);
+    font-size: .9rem;
+}
+.footer-sitio__legal p {
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+/* Móvil: columnas apiladas y centradas */
+@media (max-width: 767.98px) {
+    .footer-sitio__columnas {
+        text-align: center;
+    }
+    .footer-sitio__lema {
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .footer-sitio__enlaces {
+        align-items: center;
+    }
+    .footer-sitio__legal {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
 }
