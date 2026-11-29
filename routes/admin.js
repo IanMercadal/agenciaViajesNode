@@ -4,6 +4,7 @@ import {
     listado, formularioNuevo, crear, formularioEditar, actualizar, eliminar
 } from '../controllers/adminViajesController.js';
 import { listadoPedidos } from '../controllers/adminPedidosController.js';
+import { listadoResenas, eliminarResena } from '../controllers/adminResenasController.js';
 
 // Panel de administración: todas las rutas exigen rol admin
 const router = express.Router();
@@ -24,5 +25,9 @@ router.post('/viajes/:id/eliminar', eliminar);
 
 // Pedidos
 router.get('/pedidos', listadoPedidos);
+
+// Reseñas
+router.get('/resenas', listadoResenas);
+router.post('/resenas/:id/eliminar', eliminarResena);
 
 export default router;
