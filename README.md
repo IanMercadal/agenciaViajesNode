@@ -1,5 +1,7 @@
 # 🌎 Agencia de Viajes
 
+[![Tests](https://github.com/IanMercadal/agenciaViajesNode/actions/workflows/tests.yml/badge.svg)](https://github.com/IanMercadal/agenciaViajesNode/actions/workflows/tests.yml)
+
 Aplicación web full stack para explorar destinos de viaje y consultar opiniones de otros viajeros. Construida con **Node.js**, **Express** y **MySQL** siguiendo la arquitectura **MVC**.
 
 > 📌 Proyecto de 2022, desarrollado como pieza de portafolio para acceder a las prácticas del Grado Superior en Desarrollo de Aplicaciones Web (DAW).
@@ -7,7 +9,8 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 ## ✨ Funcionalidades
 
 - Listado de destinos de viaje y página de detalle de cada viaje.
-- Sección de testimoniales: los usuarios pueden dejar su opinión.
+- Sección de testimoniales: los usuarios pueden dejar su opinión, con validación en servidor.
+- Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
 
@@ -15,11 +18,12 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 
 | Capa | Tecnologías |
 |------|-------------|
-| Backend | Node.js, Express |
-| Base de datos | MySQL, Sequelize (ORM) |
+| Backend | Node.js, Express 5 |
+| Base de datos | MySQL, Sequelize 6 (ORM) |
 | Frontend | PUG, CSS |
 | Configuración | Dotenv |
 | Contenedores | Docker, Docker Compose |
+| Tests | node:test, Supertest, GitHub Actions |
 | Desarrollo | Nodemon |
 
 ## 🏗️ Arquitectura
@@ -110,29 +114,45 @@ npm start
 
 La aplicación estará disponible en `http://localhost:4000` (configurable con la variable `PORT`).
 
+## 🧪 Tests
+
+Tests de integración con el runner nativo de Node (`node:test`) y [Supertest](https://github.com/ladjs/supertest), contra la base de datos MySQL de Docker:
+
+```bash
+docker compose up -d db
+npm install
+npm test
+```
+
+Se ejecutan también en cada push mediante GitHub Actions. Los testimonios que crean los tests usan correos `@test.local` y se borran al terminar.
+
 ## 📁 Estructura del proyecto
 
 ```text
 agenciaViajesNode/
+├── .github/workflows/    # CI: tests en GitHub Actions
 ├── config/               # Conexión a la base de datos
 ├── controllers/          # Lógica de las rutas
 ├── db/init.sql           # Esquema y datos de ejemplo
 ├── models/               # Modelos de Sequelize
 ├── routes/               # Definición de rutas
+├── test/                 # Tests de integración y unitarios
+├── utils/                # Formato de fechas y precios
 ├── views/                # Plantillas PUG
 ├── public/               # CSS, imágenes y archivos estáticos
 ├── Dockerfile            # Imagen de la aplicación
 ├── compose.yaml          # Aplicación + MySQL para ejecución local
 ├── variables.env.example # Plantilla de configuración
-└── index.js              # Punto de entrada
+├── app.js                # Configuración de Express
+└── index.js              # Punto de entrada (arranque del servidor)
 ```
 
 ## 🔮 Posibles mejoras
 
-- Validación de formularios en servidor.
-- Panel de administración para gestionar viajes.
-- Tests automatizados.
+- Mostrar sólo los viajes futuros y tipar precio y plazas en la base de datos.
+- Testimonios vinculados a cada viaje.
+- Panel de administración para gestionar viajes y moderar testimonios.
 
 ## 👤 Autor
 
-**Ian** · [GitHub](https://github.com/<tu-usuario>)
+**Ian** · [GitHub](https://github.com/IanMercadal)
