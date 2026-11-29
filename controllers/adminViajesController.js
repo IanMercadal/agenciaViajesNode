@@ -1,4 +1,4 @@
-import { ValidationError, UniqueConstraintError, ForeignKeyConstraintError } from 'sequelize';
+import { ValidationError, UniqueConstraintError, ForeignKeyConstraintError, fn, col } from 'sequelize';
 import db from '../config/db.js';
 import { Viaje, Pedido } from '../models/asociaciones.js';
 import {
@@ -94,10 +94,21 @@ const mostrarFormulario = (res, { pagina, accion, valores, errores, vendidas = 0
 };
 
 export const listado = async (req, res) => {
-    const viajes = await Viaje.findAll({ order: [['fecha_ida', 'ASC']] });
+    const [viajes, ventas] = await Promise.all([
+        Viaje.findAll({ order: [['fecha_ida', 'ASC']] }),
+        // Plazas vendidas por viaje en una sola consulta
+        Pedido.findAll({
+            attributes: ['viaje_id', [fn('SUM', col('plazas')), 'vendidas']],
+            group: ['viaje_id'],
+            raw: true
+        })
+    ]);
+    const vendidasPorViaje = new Map(ventas.map(v => [v.viaje_id, Number(v.vendidas)]));
+
     res.render('admin/viajes', {
         pagina: 'Gestionar viajes',
         viajes,
+        vendidas: viaje => vendidasPorViaje.get(viaje.id) ?? 0,
         aviso: AVISOS[req.query.ok],
         error: req.query.error === 'con-pedidos'
             ? 'No se puede eliminar un viaje que tiene pedidos'

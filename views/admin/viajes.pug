@@ -20,7 +20,8 @@ block contenido
                             th Inicio
                             th Fin
                             th.text-right Precio
-                            th.text-right Plazas
+                            th.text-right Libres
+                            th.text-right Vendidas
                             th.text-right Acciones
                     tbody
                         each viaje in viajes
@@ -31,6 +32,7 @@ block contenido
                                 td= formatearFecha(viaje.fecha_vuelta)
                                 td.text-right.text-nowrap= formatearPrecio(viaje.precio)
                                 td.text-right= viaje.disponibles
+                                td.text-right= vendidas(viaje)
                                 td.text-right.text-nowrap
                                     a.btn-admin.btn-admin--contorno(href=`/admin/viajes/${viaje.id}/editar`) Editar
                                     //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS

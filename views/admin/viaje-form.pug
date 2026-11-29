@@ -32,7 +32,12 @@ block contenido
                             input#precio.form-control(type="number" name="precio" value=valores.precio min="0" step="0.01" required)
                         .form-group.col-md-6
                             label(for="plazas_totales") Plazas totales
-                            input#plazas_totales.form-control(type="number" name="plazas_totales" value=valores.plazas_totales min="0" step="1" required)
+                            input#plazas_totales.form-control(type="number" name="plazas_totales" value=valores.plazas_totales min=vendidas step="1" required aria-describedby="ayuda-plazas")
+                            small#ayuda-plazas.form-text.text-muted
+                                if vendidas
+                                    | Ya hay #{vendidas === 1 ? '1 plaza vendida' : `${vendidas} plazas vendidas`}: las libres serán las totales menos las vendidas.
+                                else
+                                    | Capacidad del viaje. Cada reserva descuenta sus plazas de las libres.
 
                     .form-group
                         label(for="imagen") Imagen

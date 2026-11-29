@@ -128,3 +128,27 @@ test('una capacidad menor que lo vendido se rechaza sin cambiar nada', async () 
     assert.equal(viaje.disponibles, 6);
     assert.match(viaje.titulo, /^Test Plazas \d+$/);
 });
+
+test('el formulario avisa de las plazas vendidas y no deja bajar de ellas', async () => {
+    const viaje = await crearViaje(10);
+    await reservar({ usuario: cliente, slug: viaje.slug, plazas: 3 });
+    const { agente } = await agenteConSesion(app, 'admin@agencia.test');
+    const html = (await agente.get(`/admin/viajes/${viaje.id}/editar`)).text;
+    assert.match(html, /name="plazas_totales" value="10" min="3"/);
+    assert.match(html, /Ya hay 3 plazas vendidas: las libres serán las totales menos las vendidas\./);
+
+    const nuevo = (await agente.get('/admin/viajes/nuevo')).text;
+    assert.match(nuevo, /name="plazas_totales" value="0" min="0"/);
+    assert.match(nuevo, /Capacidad del viaje\./);
+});
+
+test('el listado muestra las plazas libres y vendidas de cada viaje', async () => {
+    const canada = await Viaje.findOne({ where: { slug: 'viaje-a-canada' } });
+    const { agente } = await agenteConSesion(app, 'admin@agencia.test');
+    const html = (await agente.get('/admin/viajes')).text;
+    assert.match(html, /<th class="text-right">Libres<\/th><th class="text-right">Vendidas<\/th>/);
+    const fila = html.slice(html.indexOf('href="/viajes/viaje-a-canada"'));
+    assert.ok(fila.includes(`<td class="text-right">${canada.disponibles}</td><td class="text-right">2</td>`), 'Canadá: 2 vendidas en el seed');
+    const grecia = html.slice(html.indexOf('href="/viajes/viaje-a-grecia"'));
+    assert.match(grecia, /<td class="text-right">\d+<\/td><td class="text-right">0<\/td>/);
+});
