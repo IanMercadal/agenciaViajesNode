@@ -1,9 +1,10 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST } from './helpers.js';
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import db from '../config/db.js';
 import { Viaje, Usuario, Pedido } from '../models/asociaciones.js';
 import { reservar, ErrorReserva } from '../servicios/reservas.js';
+import { cifrarPassword } from '../utils/password.js';
 
 let cliente;
 let admin;
@@ -53,11 +54,11 @@ test('las reservas no válidas se rechazan sin cambiar la base de datos', async 
     const viaje = await crearViaje({ disponibles: 2 });
     const casos = [
         [{ plazas: '3' }, 'Solo quedan 2 plazas'],
-        [{ plazas: '0' }, 'Elige entre 1 y 10 plazas'],
-        [{ plazas: '11' }, 'Elige entre 1 y 10 plazas'],
-        [{ plazas: 'dos' }, 'Elige entre 1 y 10 plazas'],
-        [{ plazas: '1.5' }, 'Elige entre 1 y 10 plazas'],
-        [{ plazas: undefined }, 'Elige entre 1 y 10 plazas'],
+        [{ plazas: '0' }, 'Elige entre 1 y 5 plazas'],
+        [{ plazas: '6' }, 'Elige entre 1 y 5 plazas'],
+        [{ plazas: 'dos' }, 'Elige entre 1 y 5 plazas'],
+        [{ plazas: '1.5' }, 'Elige entre 1 y 5 plazas'],
+        [{ plazas: undefined }, 'Elige entre 1 y 5 plazas'],
         [{ slug: `${PREFIJO_SLUG_TEST}no-existe` }, 'El viaje no existe'],
         [{ usuario: admin }, 'Solo los clientes pueden reservar'],
         [{ usuario: null }, 'Solo los clientes pueden reservar']
@@ -112,4 +113,55 @@ test('si falla la creación del pedido, no se descuentan plazas', async (t) => {
     await assert.rejects(reservar({ usuario: cliente, slug: viaje.slug, plazas: '2' }), { message: 'fallo simulado' });
     await viaje.reload();
     assert.equal(viaje.disponibles, 5, 'la transacción se deshace');
+});
+
+// ── Límite de plazas por cliente y viaje (5, sumando todos sus pedidos) ──
+
+test('un cliente no puede pasar de 5 plazas en un viaje sumando varios pedidos', async () => {
+    const viaje = await crearViaje({ disponibles: 20 });
+    await reservar({ usuario: cliente, slug: viaje.slug, plazas: '3' });
+
+    await assert.rejects(reservar({ usuario: cliente, slug: viaje.slug, plazas: '3' }), {
+        message: 'Ya tienes 3 plazas en este viaje: puedes reservar 2 más como máximo'
+    });
+    await viaje.reload();
+    assert.equal(viaje.disponibles, 17, 'la reserva rechazada no descuenta plazas');
+
+    await reservar({ usuario: cliente, slug: viaje.slug, plazas: '2' });
+    await assert.rejects(reservar({ usuario: cliente, slug: viaje.slug, plazas: '1' }), {
+        message: 'Ya tienes las 5 plazas máximas en este viaje'
+    });
+    assert.equal(await Pedido.sum('plazas', { where: { viaje_id: viaje.id, usuario_id: cliente.id } }), 5);
+});
+
+test('con 1 plaza reservada el mensaje va en singular', async () => {
+    const viaje = await crearViaje({ disponibles: 20 });
+    await reservar({ usuario: cliente, slug: viaje.slug, plazas: '1' });
+    await assert.rejects(reservar({ usuario: cliente, slug: viaje.slug, plazas: '5' }), {
+        message: 'Ya tienes 1 plaza en este viaje: puedes reservar 4 más como máximo'
+    });
+});
+
+test('el límite es por cliente: otro cliente puede reservar sus propias 5 plazas', async () => {
+    const viaje = await crearViaje({ disponibles: 20 });
+    await reservar({ usuario: cliente, slug: viaje.slug, plazas: '5' });
+    const otro = await Usuario.create({
+        nombre: 'Otro Viajero', email: `otro-viajero${DOMINIO_TEST}`,
+        password_hash: await cifrarPassword('demo1234'), rol: 'cliente'
+    });
+    await reservar({ usuario: otro, slug: viaje.slug, plazas: '5' });
+    await viaje.reload();
+    assert.equal(viaje.disponibles, 10);
+});
+
+test('dos reservas simultáneas del mismo cliente no superan su límite', async () => {
+    const viaje = await crearViaje({ disponibles: 20 });
+    const resultados = await Promise.allSettled([
+        reservar({ usuario: cliente, slug: viaje.slug, plazas: '3' }),
+        reservar({ usuario: cliente, slug: viaje.slug, plazas: '3' })
+    ]);
+    assert.equal(resultados.filter(r => r.status === 'fulfilled').length, 1);
+    assert.match(resultados.find(r => r.status === 'rejected').reason.message, /Ya tienes 3 plazas en este viaje/);
+    await viaje.reload();
+    assert.equal(viaje.disponibles, 17);
 });

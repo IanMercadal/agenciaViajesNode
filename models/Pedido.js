@@ -2,7 +2,10 @@ import { DataTypes } from 'sequelize';
 import db from '../config/db.js';
 import { reglas, precio } from './validaciones.js';
 
-export const PLAZAS_POR_PEDIDO = { min: 1, max: 10 };
+export const PLAZAS_POR_PEDIDO = { min: 1, max: 5 };
+
+// Máximo de plazas que un cliente puede acumular en un mismo viaje (sumando sus pedidos)
+export const PLAZAS_POR_CLIENTE = 5;
 
 // Pedido (reserva) de un cliente. Las mismas normas existen en db/init.sql.
 export const Pedido = db.define('pedidos', {

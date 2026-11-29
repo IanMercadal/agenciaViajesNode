@@ -1,6 +1,6 @@
 import db from '../config/db.js';
 import { Viaje, Pedido } from '../models/asociaciones.js';
-import { PLAZAS_POR_PEDIDO } from '../models/Pedido.js';
+import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE } from '../models/Pedido.js';
 import { haEmpezado } from '../utils/formato.js';
 
 // Error de negocio: su mensaje se muestra tal cual al usuario
@@ -17,6 +17,16 @@ const leerPlazas = valor => {
     return /^\d+$/.test(texto) ? Number(texto) : null;
 };
 
+// Plazas que un cliente ya tiene en un viaje (dentro de la transacción si se indica)
+export const plazasDelCliente = async (usuarioId, viajeId, transaction) =>
+    (await Pedido.sum('plazas', { where: { usuario_id: usuarioId, viaje_id: viajeId }, transaction })) ?? 0;
+
+const textoPlazas = n => n === 1 ? '1 plaza' : `${n} plazas`;
+
+const mensajeLimiteCliente = yaReservadas => yaReservadas >= PLAZAS_POR_CLIENTE
+    ? `Ya tienes las ${PLAZAS_POR_CLIENTE} plazas máximas en este viaje`
+    : `Ya tienes ${textoPlazas(yaReservadas)} en este viaje: puedes reservar ${PLAZAS_POR_CLIENTE - yaReservadas} más como máximo`;
+
 const mensajeSinPlazas = disponibles => {
     if (disponibles === 0) return 'No quedan plazas en este viaje';
     if (disponibles === 1) return 'Solo queda 1 plaza';
@@ -30,6 +40,9 @@ const mensajeSinPlazas = disponibles => {
  * (SELECT ... FOR UPDATE), así dos reservas simultáneas del mismo viaje se
  * ejecutan una detrás de otra y nunca se venden más plazas de las que hay.
  * Si algo falla, no se descuentan plazas ni se crea el pedido.
+ *
+ * Un cliente no puede acumular más de PLAZAS_POR_CLIENTE plazas en un viaje.
+ * Como el viaje está bloqueado, sus reservas simultáneas también van en fila.
  */
 export const reservar = async ({ usuario, slug, plazas }) => {
     if (!usuario || usuario.rol !== 'cliente') {
@@ -53,6 +66,10 @@ export const reservar = async ({ usuario, slug, plazas }) => {
         }
         if (haEmpezado(viaje)) {
             throw new ErrorReserva('Este viaje ya ha salido');
+        }
+        const yaReservadas = await plazasDelCliente(usuario.id, viaje.id, transaction);
+        if (yaReservadas + numero > PLAZAS_POR_CLIENTE) {
+            throw new ErrorReserva(mensajeLimiteCliente(yaReservadas));
         }
         if (viaje.disponibles < numero) {
             throw new ErrorReserva(mensajeSinPlazas(viaje.disponibles));

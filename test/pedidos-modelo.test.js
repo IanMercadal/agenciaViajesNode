@@ -29,9 +29,9 @@ test('un pedido válido no tiene errores', async () => {
 
 test('el modelo rechaza plazas fuera de 1 a 10 y totales incoherentes', async () => {
     const casos = [
-        [{ plazas: 0, total: 0 }, /plazas debe estar entre 1 y 10/],
-        [{ plazas: 11, total: 11005.5 }, /plazas debe estar entre 1 y 10/],
-        [{ plazas: 1.5, total: 1500.75 }, /plazas debe estar entre 1 y 10/],
+        [{ plazas: 0, total: 0 }, /plazas debe estar entre 1 y 5/],
+        [{ plazas: 6, total: 6003 }, /plazas debe estar entre 1 y 5/],
+        [{ plazas: 1.5, total: 1500.75 }, /plazas debe estar entre 1 y 5/],
         [{ total: 2000 }, /El total no coincide/],
         [{ precio_unitario: -1, total: -2 }, /El precio debe ser un importe/],
         [{ viaje_id: null }, /Campo obligatorio: el viaje/]

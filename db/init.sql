@@ -58,7 +58,7 @@ CREATE TABLE pedidos (
     KEY ix_pedidos_viaje (viaje_id),
     CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT,
     CONSTRAINT fk_pedidos_viaje   FOREIGN KEY (viaje_id)   REFERENCES viajes(id)   ON DELETE RESTRICT,
-    CONSTRAINT ck_pedidos_plazas  CHECK (plazas BETWEEN 1 AND 10),
+    CONSTRAINT ck_pedidos_plazas  CHECK (plazas BETWEEN 1 AND 5),
     CONSTRAINT ck_pedidos_precio  CHECK (precio_unitario >= 0),
     CONSTRAINT ck_pedidos_total   CHECK (total = precio_unitario * plazas)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -80,13 +80,13 @@ test('edición del admin y reservas a la vez: libres + vendidas = totales siempr
         await Promise.all([
             reservar({ usuario: cliente, slug: viaje.slug, plazas: 2 }),
             agente.post(`/admin/viajes/${viaje.id}/editar`).type('form').send({ ...valores, plazas_totales: '20', _csrf: token }),
-            reservar({ usuario: cliente, slug: viaje.slug, plazas: 3 }),
+            reservar({ usuario: cliente, slug: viaje.slug, plazas: 2 }),
             reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 })
         ]);
 
         await viaje.reload();
-        assert.equal(await vendidas(viaje), 6, `ronda ${ronda}`);
-        assert.equal(viaje.disponibles + 6, 20, `ronda ${ronda}: ${viaje.disponibles} libres`);
+        assert.equal(await vendidas(viaje), 5, `ronda ${ronda}`);
+        assert.equal(viaje.disponibles + 5, 20, `ronda ${ronda}: ${viaje.disponibles} libres`);
     }
 });
 
