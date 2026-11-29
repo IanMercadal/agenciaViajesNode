@@ -1,0 +1,32 @@
+extends ./layout/index
+include ./layout/seccion
+include ./layout/estrellas
+
+block contenido
+    main
+        section.seccion
+            .container
+                +cabeceraSeccion('tu opinión', pagina, 'h1')
+
+                .row.justify-content-center
+                    .col-lg-7
+                        .resumen-resena
+                            img(src=`/img/destinos/${pedido.viaje.imagen}` alt="")
+                            div
+                                strong= pedido.viaje.titulo
+                                small Reservado el #{formatearFecha(pedido.creado_en)} · #{textoPlazas(pedido.plazas)}
+
+                        if errores
+                            each error in errores
+                                .alert.alert-danger.text-center= error.mensaje
+
+                        form.formulario-resena(action=`/mis-pedidos/${pedido.id}/resena` method="POST")
+                            input(type="hidden" name="_csrf" value=csrfToken)
+                            +selectorEstrellas(puntuacion)
+                            .form-group
+                                label(for="mensaje") Cuéntanos tu experiencia
+                                textarea#mensaje.form-control(name="mensaje" rows="5" minlength="10" maxlength="500" required placeholder="¿Qué es lo que más te gustó del viaje?")= mensaje
+                                small.form-text.text-muted Entre 10 y 500 caracteres. Se publicará con tu nombre: #{usuario.nombre}.
+                            .formulario-resena__acciones
+                                a(href="/mis-pedidos") ← Volver a Mis pedidos
+                                button.btn-cuenta(type="submit") Publicar reseña

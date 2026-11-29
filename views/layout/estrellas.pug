@@ -1,0 +1,18 @@
+//- Puntuación de 1 a 5 en estrellas. El lector de pantalla lee "4 de 5 estrellas".
+mixin estrellas(puntuacion)
+    span.estrellas(role="img" aria-label=`${puntuacion} de 5 estrellas`)
+        - for (let i = 1; i <= 5; i++)
+            span(class=i <= puntuacion ? 'estrella estrella--llena' : 'estrella' aria-hidden="true") ★
+
+//- Selector de estrellas sin JavaScript: 5 radios con su etiqueta. En el HTML van
+//- de 5 a 1 y el CSS los muestra al revés, para poder iluminar con "~" las
+//- estrellas anteriores a la marcada o a la que tiene el ratón encima.
+mixin selectorEstrellas(elegida)
+    fieldset.selector-estrellas
+        legend Puntuación
+        .selector-estrellas__opciones
+            - for (let i = 5; i >= 1; i--)
+                input.sr-only(type="radio" id=`puntuacion-${i}` name="puntuacion" value=i checked=String(elegida) === String(i) required)
+                label(for=`puntuacion-${i}` title=`${i} de 5`)
+                    span(aria-hidden="true") ★
+                    span.sr-only= i === 1 ? '1 estrella' : `${i} estrellas`

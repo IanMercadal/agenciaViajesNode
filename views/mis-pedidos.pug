@@ -1,6 +1,7 @@
 extends ./layout/index
 include ./layout/seccion
 include ./layout/iconos
+include ./layout/estrellas
 
 block contenido
     main
@@ -36,6 +37,12 @@ block contenido
                                             +iconoPrecio
                                             span.sr-only Precio por persona:
                                             | #{formatearPrecio(pedido.precio_unitario)} / persona
+                                    .tarjeta-pedido__resena
+                                        if pedido.resena
+                                            +estrellas(pedido.resena.puntuacion)
+                                            span Reseña publicada
+                                        else
+                                            a.btn-cuenta.btn-cuenta--contorno(href=`/mis-pedidos/${pedido.id}/resena`) Escribir reseña
                                 .tarjeta-pedido__total
                                     span Total
                                     strong= formatearPrecio(pedido.total)

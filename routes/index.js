@@ -7,7 +7,9 @@ import {
 import {
     paginaRegistro, registrar, paginaLogin, login, logout, soloSinSesion
 } from '../controllers/authController.js';
-import { reservarViaje, misPedidos } from '../controllers/pedidosController.js';
+import {
+    reservarViaje, misPedidos, paginaResena, guardarResena
+} from '../controllers/pedidosController.js';
 import { requiereCliente } from '../middlewares/auth.js';
 
 const router = express.Router();
@@ -18,6 +20,8 @@ router.get('/viajes', paginaViajes);
 router.get('/viajes/:slug', paginaDetalleViaje);
 router.post('/viajes/:slug/reservar', requiereCliente, reservarViaje);
 router.get('/mis-pedidos', requiereCliente, misPedidos);
+router.get('/mis-pedidos/:id/resena', requiereCliente, paginaResena);
+router.post('/mis-pedidos/:id/resena', requiereCliente, guardarResena);
 // Las reseñas se escriben desde "Mis pedidos" (solo quien ha reservado)
 router.get('/testimoniales', paginaTestimoniales);
 
