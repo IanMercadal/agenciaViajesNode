@@ -1,6 +1,7 @@
 import express from 'express';
 import cookieSession from 'cookie-session';
 import router from './routes/index.js';
+import routerAdmin from './routes/admin.js';
 import { formatearFecha, formatearPrecio } from './utils/formato.js';
 import { estadoHttpDelError } from './utils/errores.js';
 import { cargarUsuario, csrf } from './middlewares/sesion.js';
@@ -46,6 +47,7 @@ app.use(cargarUsuario);
 app.use(csrf);
 
 // Routers
+app.use('/admin', routerAdmin);
 app.use('/', router);
 
 // Ruta 404 (ninguna ruta ha respondido)
