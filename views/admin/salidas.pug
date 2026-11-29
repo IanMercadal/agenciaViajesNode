@@ -1,0 +1,48 @@
+extends ../layout/index
+
+block contenido
+    main.container.mt-5.mb-5
+        .d-flex.flex-wrap.justify-content-between.align-items-center.mb-4
+            h1.mb-0= pagina
+            a.btn-admin(href=`/admin/viajes/${viaje.id}/salidas/nueva`) + Nueva salida
+
+        if aviso
+            .alert.alert-success.aviso-admin= aviso
+        if error
+            .alert.alert-danger.aviso-admin= error
+
+        if salidas.length
+            .table-responsive
+                table.table.table-hover.tabla-admin
+                    thead
+                        tr
+                            th Inicio
+                            th Fin
+                            th.text-right Precio
+                            th.text-right Libres
+                            th.text-right Vendidas
+                            th.text-right Acciones
+                    tbody
+                        each salida in salidas
+                            //- Las salidas que ya han empezado se muestran atenuadas: no se venden
+                            - const pasada = new Date(salida.fecha_ida) <= new Date()
+                            tr(class=pasada ? 'fila-cancelada' : null)
+                                td.text-nowrap
+                                    | #{formatearFecha(salida.fecha_ida)}
+                                    if pasada
+                                        br
+                                        small.text-muted Ya ha empezado
+                                td.text-nowrap= formatearFecha(salida.fecha_vuelta)
+                                td.text-right.text-nowrap= formatearPrecio(salida.precio)
+                                td.text-right= salida.disponibles
+                                td.text-right= vendidas(salida)
+                                td.text-right.text-nowrap
+                                    a.btn-admin.btn-admin--contorno(href=`/admin/salidas/${salida.id}/editar`) Editar
+                                    //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS
+                                    form.form-admin-inline(action=`/admin/salidas/${salida.id}/eliminar` method="POST" data-confirmacion=`¿Eliminar la salida del ${formatearFecha(salida.fecha_ida)}? Esta acción no se puede deshacer.` onsubmit="return confirm(this.dataset.confirmacion)")
+                                        input(type="hidden" name="_csrf" value=csrfToken)
+                                        button.btn-admin(type="submit") Eliminar
+        else
+            p.text-center.mt-5 Este viaje aún no tiene salidas: no se muestra en la web hasta que programes una con «Nueva salida».
+
+        a(href="/admin/viajes") ← Volver a los viajes

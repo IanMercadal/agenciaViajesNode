@@ -11,10 +11,10 @@ block contenido
                 .row.justify-content-center
                     .col-lg-7
                         .resumen-resena
-                            img(src=`/img/destinos/${pedido.viaje.imagen}` alt="")
+                            img(src=`/img/destinos/${pedido.salida.viaje.imagen}` alt="")
                             div
-                                strong= pedido.viaje.titulo
-                                small Reservado el #{formatearFecha(pedido.creado_en)} · #{textoPlazas(pedido.plazas)}
+                                strong= pedido.salida.viaje.titulo
+                                small Viaje del #{formatearFecha(pedido.salida.fecha_ida)} al #{formatearFecha(pedido.salida.fecha_vuelta)} · #{textoPlazas(pedido.plazas)}
 
                         if errores
                             each error in errores

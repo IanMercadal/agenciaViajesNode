@@ -12,14 +12,11 @@ after(async () => {
 });
 
 // Los títulos empiezan por "Test" para que su slug empiece por "test-" y se limpien al terminar
+// El viaje es sólo el producto; sus fechas, precios y plazas van en las salidas
 const viajeValido = (titulo = 'Test Viaje a Japón') => ({
     titulo,
-    precio: '1999.90',
-    fecha_ida: '2031-04-01T09:00',
-    fecha_vuelta: '2031-04-12T21:30',
     imagen: 'destinos_roma.jpg',
-    descripcion: 'Un recorrido de prueba por ciudades y templos.',
-    plazas_totales: '15'
+    descripcion: 'Un recorrido de prueba por ciudades y templos.'
 });
 
 const errores = html => [...html.matchAll(/alert-danger text-center">([^<]+)</g)].map(m => m[1]);
@@ -66,22 +63,20 @@ test('el formulario de alta ofrece sólo imágenes con versión grande', async (
     assert.ok(!res.text.includes('_ln.jpg'));
 });
 
-test('un alta válida crea el viaje con su slug y aparece en la web pública', async () => {
+test('un alta válida crea el viaje con su slug y lleva a programar sus salidas', async () => {
     const res = await crear(viajeValido());
     assert.equal(res.status, 302);
-    assert.equal(res.headers.location, '/admin/viajes?ok=creado');
 
     const viaje = await Viaje.findOne({ where: { slug: `${PREFIJO_SLUG_TEST}viaje-a-japon` } });
     assert.ok(viaje, 'el viaje existe con el slug generado');
-    assert.equal(viaje.precio, 1999.9);
-    assert.equal(viaje.disponibles, 15);
-    assert.equal(viaje.fecha_ida.toISOString(), '2031-04-01T09:00:00.000Z');
+    assert.equal(res.headers.location, `/admin/viajes/${viaje.id}/salidas?ok=viaje-creado`);
 
+    // Sin salidas todavía: no está en el catálogo, pero su ficha se puede abrir
     const publico = await request(app).get('/viajes');
-    assert.ok(publico.text.includes('Test Viaje a Japón'));
+    assert.ok(!publico.text.includes('Test Viaje a Japón'));
     const ficha = await request(app).get(`/viajes/${viaje.slug}`);
     assert.equal(ficha.status, 200);
-    assert.match(ficha.text, /1 abr 2031/);
+    assert.match(ficha.text, /Sin fechas programadas por ahora/);
 });
 
 test('tras el alta, el listado muestra el aviso', async () => {
@@ -95,7 +90,7 @@ test('un alta con todos los campos vacíos muestra un error por campo y no guard
     const res = await crear({});
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
-    for (const campo of ['el título', 'el precio', 'la fecha de inicio', 'la fecha de fin', 'el nombre de la imagen', 'la descripción', 'las plazas totales']) {
+    for (const campo of ['el título', 'el nombre de la imagen', 'la descripción']) {
         assert.ok(mensajes.includes(`Campo obligatorio: ${campo}`), `${campo}: ${mensajes.join(' | ')}`);
     }
     assert.equal(await Viaje.count(), antes);
@@ -104,14 +99,12 @@ test('un alta con todos los campos vacíos muestra un error por campo y no guard
 test('un alta con datos no válidos muestra los errores y conserva lo escrito', async () => {
     const res = await crear({
         ...viajeValido('Test Datos malos'),
-        precio: '-5',
-        fecha_vuelta: '2031-03-01T10:00',
+        descripcion: 'corta',
         imagen: 'destinos_atlantida.jpg'
     });
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
-    assert.ok(mensajes.some(m => /El precio debe ser un importe/.test(m)), mensajes.join(' | '));
-    assert.ok(mensajes.some(m => /posterior a la de inicio/.test(m)), mensajes.join(' | '));
+    assert.ok(mensajes.some(m => /La descripción debe tener entre 10 y 2000/.test(m)), mensajes.join(' | '));
     assert.ok(mensajes.includes('La imagen elegida no está disponible'), mensajes.join(' | '));
     assert.match(res.text, /value="Test Datos malos"/);
     assert.equal(await Viaje.count({ where: { titulo: 'Test Datos malos' } }), 0);
@@ -151,7 +144,7 @@ test('el formulario de edición viene relleno con los datos del viaje', async ()
     const res = await agente.get(`/admin/viajes/${viaje.id}/editar`);
     assert.equal(res.status, 200);
     assert.match(res.text, /value="Test Para editar"/);
-    assert.match(res.text, /value="2031-04-01T09:00"/);
+    assert.ok(!res.text.includes('name="fecha_ida"'), 'las fechas se editan en las salidas');
     assert.match(res.text, /<option value="destinos_roma.jpg" selected>/);
 });
 
@@ -159,34 +152,33 @@ test('editar cambia los datos en la web pública y mantiene el slug', async () =
     const viaje = await crearViajeDePrueba('Test Editable');
     const { agente, token } = await comoAdmin();
     const res = await agente.post(`/admin/viajes/${viaje.id}/editar`).type('form')
-        .send({ ...viajeValido('Test Editable renombrado'), precio: '2500', _csrf: token });
+        .send({ ...viajeValido('Test Editable renombrado'), descripcion: 'Descripción nueva del viaje editado.', _csrf: token });
     assert.equal(res.status, 302);
     assert.equal(res.headers.location, '/admin/viajes?ok=editado');
 
     await viaje.reload();
     assert.equal(viaje.titulo, 'Test Editable renombrado');
-    assert.equal(viaje.precio, 2500);
+    assert.equal(viaje.descripcion, 'Descripción nueva del viaje editado.');
     assert.equal(viaje.slug, `${PREFIJO_SLUG_TEST}editable`);
 
     const ficha = await request(app).get(`/viajes/${viaje.slug}`);
     assert.match(ficha.text, /Test Editable renombrado/);
-    // En español los números de 4 cifras no llevan separador de millares
-    assert.match(ficha.text.replace(/\s/g, ' '), />2500 €</);
+    assert.match(ficha.text, /Descripción nueva del viaje editado./);
 });
 
 test('una edición no válida muestra los errores y no cambia la base de datos', async () => {
     const viaje = await crearViajeDePrueba('Test Sin cambios');
     const { agente, token } = await comoAdmin();
     const res = await agente.post(`/admin/viajes/${viaje.id}/editar`).type('form')
-        .send({ ...viajeValido('Test Sin cambios'), plazas_totales: '-1', titulo: '', _csrf: token });
+        .send({ ...viajeValido('Test Sin cambios'), descripcion: 'corta', titulo: '', _csrf: token });
     assert.equal(res.status, 200);
     const mensajes = errores(res.text);
     assert.ok(mensajes.includes('Campo obligatorio: el título'), mensajes.join(' | '));
-    assert.ok(mensajes.includes('Las plazas totales: debe ser un número entero mayor o igual que 0'), mensajes.join(' | '));
+    assert.ok(mensajes.some(m => /La descripción debe tener entre 10 y 2000/.test(m)), mensajes.join(' | '));
 
     await viaje.reload();
     assert.equal(viaje.titulo, 'Test Sin cambios');
-    assert.equal(viaje.disponibles, 15);
+    assert.equal(viaje.descripcion, viajeValido().descripcion);
 });
 
 test('borrar quita el viaje del listado y su ficha pasa a dar 404', async () => {

@@ -1,4 +1,4 @@
-import { agenteConSesion, limpiarDatosDeTest, PREFIJO_SLUG_TEST } from './helpers.js';
+import { agenteConSesion, limpiarDatosDeTest, crearSalidaDePrueba, dentroDe, PREFIJO_SLUG_TEST } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -50,13 +50,13 @@ test('cada reseña muestra sus estrellas y enlaza a su viaje', async () => {
 
 test('una reseña escrita desde un pedido sale la primera y como cliente verificado', async () => {
     const cliente = await Usuario.findOne({ where: { email: 'cliente@agencia.test' } });
-    const viaje = await Viaje.create({
-        titulo: 'Test Reseña Pública', precio: 700,
-        fecha_ida: new Date('2034-09-01T09:00:00Z'), fecha_vuelta: new Date('2034-09-04T09:00:00Z'),
-        imagen: 'destinos_rio.jpg', descripcion: 'Viaje de prueba para la página pública.',
-        disponibles: 3, slug: `${PREFIJO_SLUG_TEST}resena-publica`
+    const salida = await crearSalidaDePrueba({
+        titulo: 'Test Reseña Pública', precio: 700, disponibles: 3,
+        fecha_ida: dentroDe(-10), fecha_vuelta: dentroDe(-5),
+        imagen: 'destinos_rio.jpg', slug: `${PREFIJO_SLUG_TEST}resena-publica`
     });
-    const pedido = await Pedido.create({ usuario_id: cliente.id, viaje_id: viaje.id, plazas: 1, precio_unitario: 700, total: 700 });
+    const viaje = salida.viaje;
+    await Pedido.create({ usuario_id: cliente.id, salida_id: salida.id, plazas: 1, precio_unitario: 700, total: 700 });
     await Testimonial.create({ viaje_id: viaje.id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 2, mensaje: 'Reseña verificada de prueba.' });
 
     for (const ruta of ['/', '/testimoniales']) {

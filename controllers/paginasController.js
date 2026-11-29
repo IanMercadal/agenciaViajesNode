@@ -1,10 +1,9 @@
-import {Viaje} from '../models/Viaje.js';
-import { Testimonial } from '../models/Testimoniales.js';
-import '../models/asociaciones.js';
-import { Op, fn, col } from 'sequelize';
-import { UMBRAL_POCAS_PLAZAS, haEmpezado } from '../utils/formato.js';
+import { Viaje, Salida, Testimonial } from '../models/asociaciones.js';
+import { fn, col } from 'sequelize';
+import { UMBRAL_POCAS_PLAZAS } from '../utils/formato.js';
 import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE } from '../models/Pedido.js';
 import { plazasDelCliente } from '../servicios/reservas.js';
+import { viajesEnVenta, salidasFuturas, SALIDA_FUTURA } from '../servicios/catalogo.js';
 
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
@@ -16,11 +15,10 @@ const resenasRecientes = limit => Testimonial.findAll({
     limit
 });
 
-const paginaInicio = async (req, res) => { // req -> Lo que enviamos : res -> lo que nos responde
-
-    // Consultar 3 viajes y las 3 últimas reseñas en paralelo
+const paginaInicio = async (req, res) => {
+    // Los 3 viajes con la salida más próxima y las 3 últimas reseñas, en paralelo
     const [viajes, testimoniales] = await Promise.all([
-        Viaje.findAll({ limit: 3, order: [['fecha_ida', 'ASC']] }),
+        viajesEnVenta({ limite: 3 }),
         resenasRecientes(3)
     ]);
 
@@ -33,10 +31,10 @@ const paginaInicio = async (req, res) => { // req -> Lo que enviamos : res -> lo
 };
 
 const paginaNosotros = async (req, res) => {
-    // Cifras reales de la agencia, calculadas desde la base de datos
+    // Cifras reales de la agencia: destinos en venta y plazas libres de las salidas futuras
     const [destinos, plazas, opiniones] = await Promise.all([
-        Viaje.count(),
-        Viaje.sum('disponibles'),
+        viajesEnVenta().then(viajes => viajes.length),
+        Salida.sum('disponibles', { where: SALIDA_FUTURA() }),
         Testimonial.count()
     ]);
 
@@ -44,19 +42,16 @@ const paginaNosotros = async (req, res) => {
         pagina: 'Nosotros',
         cifras: {
             destinos,
-            plazas: plazas ?? 0, // sum() devuelve null si no hay viajes
+            plazas: plazas ?? 0, // sum() devuelve null si no hay salidas
             opiniones
         }
     });
 };
 
 const paginaViajes = async (req, res) => {
-    // Consultar BD
-    const viajes = await Viaje.findAll({ order: [['fecha_ida', 'ASC']] });
-
     res.render('viajes', {
         pagina: 'Próximos Viajes',
-        viajes,
+        viajes: await viajesEnVenta()
     });
 };
 
@@ -93,36 +88,45 @@ const resenasDelViaje = async viajeId => {
 // destinos_canada.jpg -> destinos_canada_ln.jpg
 export const nombreImagenGrande = imagen => imagen.replace(/(\.\w+)$/, '_ln$1');
 
+// Salida que se muestra en la ficha: la pedida en la URL (?salida=ID) si es una
+// salida futura de este viaje; si no, la primera con plazas; si no, la primera.
+const elegirSalida = (salidas, salidaId) =>
+    salidas.find(s => String(s.id) === String(salidaId ?? ''))
+    ?? salidas.find(s => s.disponibles > 0)
+    ?? salidas[0]
+    ?? null;
+
 // Datos de la ficha de un viaje (también los usa la reserva para volver a
 // mostrar la ficha con un error). null si el slug no existe. Si la ve un
-// cliente, el máximo a reservar descuenta las plazas que ya tiene en el viaje.
-export const datosDeFicha = async (slug, usuario = null) => {
-    // El viaje y hasta 3 destinos más para "Otros destinos", en paralelo
+// cliente, el máximo a reservar descuenta las plazas que ya tiene en la salida.
+export const datosDeFicha = async (slug, usuario = null, salidaId = null) => {
+    // El viaje y hasta 3 destinos más en venta para "Otros destinos", en paralelo
     const [viaje, otrosViajes] = await Promise.all([
         Viaje.findOne({ where: { slug } }),
-        Viaje.findAll({
-            where: { slug: { [Op.ne]: slug } },
-            order: [['fecha_ida', 'ASC']],
-            limit: 3
-        })
+        viajesEnVenta({ excluirSlug: slug, limite: 3 })
     ]);
 
     if (!viaje) return null;
 
+    const salidas = await salidasFuturas(viaje.id);
+    const salida = elegirSalida(salidas, salidaId);
+
     const esCliente = usuario?.rol === 'cliente';
     const [{ valoracion, resenas }, yaReservadas] = await Promise.all([
         resenasDelViaje(viaje.id),
-        esCliente ? plazasDelCliente(usuario.id, viaje.id) : 0
+        esCliente && salida ? plazasDelCliente(usuario.id, salida.id) : 0
     ]);
     const puedeReservar = Math.max(PLAZAS_POR_CLIENTE - yaReservadas, 0);
 
     return {
         pagina: viaje.titulo, // título de la pestaña
         viaje,
+        salidas,
+        salida,
         imagenGrande: nombreImagenGrande(viaje.imagen),
-        pocasPlazas: viaje.disponibles <= UMBRAL_POCAS_PLAZAS,
-        empezado: haEmpezado(viaje),
-        maxPlazas: Math.min(PLAZAS_POR_PEDIDO.max, puedeReservar, viaje.disponibles),
+        pocasPlazas: salida ? salida.disponibles <= UMBRAL_POCAS_PLAZAS : false,
+        umbralPocasPlazas: UMBRAL_POCAS_PLAZAS,
+        maxPlazas: salida ? Math.min(PLAZAS_POR_PEDIDO.max, puedeReservar, salida.disponibles) : 0,
         plazasDelCliente: yaReservadas,
         limiteAlcanzado: esCliente && puedeReservar === 0,
         valoracion,
@@ -131,9 +135,9 @@ export const datosDeFicha = async (slug, usuario = null) => {
     };
 };
 
-// Muestra viaje por su slug
+// Muestra viaje por su slug (y la salida elegida con ?salida=ID)
 const paginaDetalleViaje = async (req, res, next) => {
-    const datos = await datosDeFicha(req.params.slug, req.usuario);
+    const datos = await datosDeFicha(req.params.slug, req.usuario, req.query.salida);
 
     // Slug inexistente -> 404
     if (!datos) {
@@ -141,7 +145,7 @@ const paginaDetalleViaje = async (req, res, next) => {
     }
 
     res.render('viaje', datos);
-}
+};
 
 export {
     paginaInicio,
@@ -149,4 +153,4 @@ export {
     paginaViajes,
     paginaTestimoniales,
     paginaDetalleViaje
-}
+};

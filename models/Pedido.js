@@ -24,12 +24,12 @@ export const Pedido = db.define('pedidos', {
             }
         })
     },
-    viaje_id: {
+    salida_id: {
         type: DataTypes.INTEGER.UNSIGNED,
         allowNull: false,
-        validate: reglas('El viaje', function (valor) {
+        validate: reglas('La salida', function (valor) {
             if (!Number.isInteger(Number(valor)) || Number(valor) < 1) {
-                throw new Error('El viaje no es válido');
+                throw new Error('La salida no es válida');
             }
         })
     },

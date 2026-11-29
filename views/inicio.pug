@@ -30,9 +30,9 @@ block contenido
                 .text-center
                     +enlaceSeccion('Ver todos los viajes', '/viajes')
 
-        //- Oferta destacada: el próximo viaje con un 5 % de descuento
+        //- Oferta destacada: la próxima salida del catálogo con un 5 % de descuento
         if viajes.length
-            - const oferta = viajes[0]
+            - const oferta = { titulo: viajes[0].titulo, ...viajes[0].proxima.get({ plain: true }) }
             .descuento
                 .container
                     .row

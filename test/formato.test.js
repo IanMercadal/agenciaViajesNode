@@ -49,7 +49,7 @@ test('resumir corta por palabra completa y añade puntos suspensivos sólo si re
 
 test('las tarjetas de viajes no cortan palabras a la mitad', async () => {
     const res = await request(app).get('/viajes');
-    const parrafos = [...res.text.matchAll(/<\/ul><p>([^<]+)<\/p><a class="btn btn-success/g)].map(m => m[1]);
+    const parrafos = [...res.text.matchAll(/fechas? disponibles?<\/p><p>([^<]+)<\/p><a class="btn btn-success/g)].map(m => m[1]);
     assert.equal(parrafos.length, 6);
     for (const p of parrafos) {
         assert.ok(!/\.\.$/.test(p) && (p.endsWith('…') || p.endsWith('.')), p);

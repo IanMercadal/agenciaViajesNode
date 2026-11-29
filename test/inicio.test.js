@@ -35,13 +35,14 @@ test('cada tarjeta de viaje muestra precio, fechas, duración y plazas con su ic
     const html = texto((await request(app).get('/viajes')).text);
     const tarjeta = html.match(/<article class="card tarjeta-viaje">([\s\S]*?)<\/article>/)[1];
 
-    assert.match(tarjeta, /<span class="tarjeta-viaje__precio" title="Precio"><svg class="icono"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Precio:<\/span>2400 €<\/span>/);
+    assert.match(tarjeta, /<span class="tarjeta-viaje__precio" title="Precio"><svg class="icono"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Precio:<\/span>desde 2400 €<\/span>/);
     for (const [titulo, icono] of [['Inicio del viaje', 'icono'], ['Fin del viaje', 'icono'], ['Duración', 'icono'], ['Plazas disponibles', 'icono']]) {
         assert.match(tarjeta, new RegExp(`<li title="${titulo}"><svg class="${icono}"[^>]*aria-hidden="true">`), titulo);
         assert.match(tarjeta, new RegExp(`<span class="sr-only">${titulo}:</span>`), titulo);
     }
     assert.match(tarjeta, /<\/span>11 días<\/li>/, 'duración de Canadá');
     assert.match(tarjeta, /<\/span>12 plazas<\/li>/);
+    assert.match(tarjeta, /<p class="tarjeta-viaje__fechas">3 fechas disponibles<\/p>/);
     assert.ok(!tarjeta.includes('Disponibles'));
 });
 

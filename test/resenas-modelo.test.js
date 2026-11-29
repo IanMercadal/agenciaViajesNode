@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { UniqueConstraintError, ForeignKeyConstraintError, DatabaseError } from 'sequelize';
@@ -22,7 +22,8 @@ after(async () => {
 let contador = 0;
 const crearViaje = async () => {
     contador += 1;
-    return Viaje.create({
+    // Las reseñas son del viaje: se devuelve el viaje (con una salida de prueba)
+    return (await crearSalidaDePrueba({
         titulo: `Test Reseña ${contador}`,
         precio: 500,
         fecha_ida: new Date('2034-03-01T09:00:00Z'),
@@ -31,7 +32,7 @@ const crearViaje = async () => {
         descripcion: 'Viaje de prueba para las reseñas.',
         disponibles: 5,
         slug: `${PREFIJO_SLUG_TEST}resena-modelo-${contador}`
-    });
+    })).viaje;
 };
 
 const resenaDe = (viaje, usuario = cliente) => ({
@@ -78,8 +79,11 @@ test('un usuario con reseñas no se puede borrar (RESTRICT)', async () => {
     await assert.rejects(usuario.destroy(), ForeignKeyConstraintError);
 });
 
-test('borrar un viaje borra sus reseñas (CASCADE)', async () => {
-    const viaje = await crearViaje();
+test('borrar un viaje (sin salidas) borra sus reseñas (CASCADE)', async () => {
+    const viaje = await Viaje.create({
+        titulo: 'Test Reseña sin salidas', imagen: 'destinos_roma.jpg',
+        descripcion: 'Viaje de prueba sin salidas.', slug: `${PREFIJO_SLUG_TEST}resena-sin-salidas`
+    });
     const resena = await Testimonial.create(resenaDe(viaje, null));
     await viaje.destroy();
     assert.equal(await Testimonial.findByPk(resena.id), null);

@@ -13,13 +13,13 @@ after(async () => {
 const texto = s => s.replace(/\s/g, ' ');
 const titulos = html => [...html.matchAll(/<h2 class="tarjeta-pedido__titulo"><a href="\/viajes\/([^"]+)">/g)].map(m => m[1]);
 
-test('el cliente de demostración ve sus pedidos, el más reciente primero', async () => {
+test('el cliente de demostración ve sus pedidos (con las fechas de su salida), el más reciente primero', async () => {
     const { agente } = await agenteConSesion(app, 'cliente@agencia.test');
     const res = await agente.get('/mis-pedidos');
     assert.equal(res.status, 200);
     const html = texto(res.text);
     const slugs = titulos(html).filter(s => !s.startsWith('test-'));
-    assert.deepEqual(slugs, ['viaje-a-roma', 'viaje-a-canada']);
+    assert.deepEqual(slugs, ['viaje-a-roma', 'viaje-a-canada', 'viaje-a-grecia']);
     assert.match(html, /<strong>4800 €<\/strong>/);
     assert.match(html, /<span class="sr-only">Plazas reservadas:<\/span>2 plazas/);
     assert.match(html, /2400 € \/ persona/);

@@ -59,5 +59,8 @@ export const iniciales = nombre => String(nombre ?? '')
 // A partir de cuántas plazas (o menos) se avisa en la ficha de que quedan pocas
 export const UMBRAL_POCAS_PLAZAS = 5;
 
-// Un viaje ha empezado cuando su fecha de inicio ya ha llegado: entonces no se reserva
-export const haEmpezado = (viaje, ahora = new Date()) => new Date(viaje.fecha_ida) <= ahora;
+// Una salida ha empezado cuando su fecha de inicio ya ha llegado: ya no se reserva ni se cancela
+export const haEmpezado = (salida, ahora = new Date()) => new Date(salida.fecha_ida) <= ahora;
+
+// Una salida ha terminado cuando su fecha de vuelta ya ha pasado: entonces se puede reseñar
+export const haTerminado = (salida, ahora = new Date()) => new Date(salida.fecha_vuelta) <= ahora;

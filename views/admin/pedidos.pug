@@ -12,6 +12,7 @@ block contenido
                             th Fecha
                             th Cliente
                             th Viaje
+                            th Salida
                             th.text-right Plazas
                             th.text-right Total
                             th Estado
@@ -25,7 +26,8 @@ block contenido
                                     br
                                     small.text-muted= pedido.usuario.email
                                 td
-                                    a(href=`/viajes/${pedido.viaje.slug}`)= pedido.viaje.titulo
+                                    a(href=`/viajes/${pedido.salida.viaje.slug}`)= pedido.salida.viaje.titulo
+                                td.text-nowrap= formatearFecha(pedido.salida.fecha_ida)
                                 td.text-right= pedido.plazas
                                 td.text-right.text-nowrap= formatearPrecio(pedido.total)
                                 td.text-nowrap

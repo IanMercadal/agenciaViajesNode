@@ -20,7 +20,10 @@ const silenciarLogs = t => {
 // al guardar el pedido, así que la transacción se deshace y la BD no cambia)
 const enviarFormulario = async () => {
     const { agente, token } = await agenteConSesion(app, 'cliente@agencia.test');
-    return agente.post('/viajes/viaje-a-londres/reservar').type('form').send({ plazas: '1', _csrf: token }).timeout(3000);
+    const [[{ id }]] = await db.query(`SELECT s.id FROM salidas s JOIN viajes v ON v.id = s.viaje_id
+        WHERE v.slug = 'viaje-a-londres' AND s.fecha_ida > NOW() ORDER BY s.fecha_ida LIMIT 1`);
+    return agente.post('/viajes/viaje-a-londres/reservar').type('form')
+        .send({ plazas: '1', salida_id: String(id), _csrf: token }).timeout(3000);
 };
 
 after(async () => {

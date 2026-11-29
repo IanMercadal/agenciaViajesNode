@@ -13,24 +13,34 @@ USE agencia_viajes;
 --    (en orden inverso a sus claves ajenas: testimoniales -> pedidos -> viajes/usuarios)
 DROP TABLE IF EXISTS testimoniales;
 DROP TABLE IF EXISTS pedidos;
+DROP TABLE IF EXISTS salidas;
 DROP TABLE IF EXISTS viajes;
 DROP TABLE IF EXISTS usuarios;
 
--- 4. Crear tabla viajes
+-- 4. Crear tabla viajes (el producto: destino, descripción e imagen)
 CREATE TABLE viajes (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     titulo        VARCHAR(120)  NOT NULL,
-    precio        DECIMAL(10,2) NOT NULL,
-    fecha_ida     DATETIME      NOT NULL,
-    fecha_vuelta  DATETIME      NOT NULL,
     imagen        VARCHAR(255)  NOT NULL,
     descripcion   TEXT          NOT NULL,
-    disponibles   INT UNSIGNED  NOT NULL DEFAULT 0,
     slug          VARCHAR(120)  NOT NULL,
-    UNIQUE KEY ux_viajes_slug (slug),
-    KEY ix_viajes_fecha_ida (fecha_ida),
-    CONSTRAINT ck_viajes_fechas CHECK (fecha_vuelta > fecha_ida),
-    CONSTRAINT ck_viajes_precio CHECK (precio >= 0)
+    UNIQUE KEY ux_viajes_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4b. Crear tabla salidas (cada fecha concreta de un viaje, con su precio y sus
+--     plazas libres). Un viaje con salidas no se puede borrar (RESTRICT).
+CREATE TABLE salidas (
+    id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    viaje_id      INT UNSIGNED  NOT NULL,
+    fecha_ida     DATETIME      NOT NULL,
+    fecha_vuelta  DATETIME      NOT NULL,
+    precio        DECIMAL(10,2) NOT NULL,
+    disponibles   INT UNSIGNED  NOT NULL DEFAULT 0,
+    KEY ix_salidas_viaje_fecha (viaje_id, fecha_ida),
+    KEY ix_salidas_fecha (fecha_ida),
+    CONSTRAINT fk_salidas_viaje  FOREIGN KEY (viaje_id) REFERENCES viajes(id) ON DELETE RESTRICT,
+    CONSTRAINT ck_salidas_fechas CHECK (fecha_vuelta > fecha_ida),
+    CONSTRAINT ck_salidas_precio CHECK (precio >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Crear tabla usuarios (password_hash: scrypt$<sal>$<hash>, ver utils/password.js)
@@ -45,12 +55,12 @@ CREATE TABLE usuarios (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Crear tabla pedidos (reservas). Precio y total se guardan en el momento de
---    la compra; un viaje o usuario con pedidos no se puede borrar (RESTRICT).
+--    la compra; una salida o usuario con pedidos no se puede borrar (RESTRICT).
 --    Un pedido cancelado se conserva (estado + fecha); sus plazas ya no cuentan.
 CREATE TABLE pedidos (
     id               INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
     usuario_id       INT UNSIGNED     NOT NULL,
-    viaje_id         INT UNSIGNED     NOT NULL,
+    salida_id        INT UNSIGNED     NOT NULL,
     plazas           TINYINT UNSIGNED NOT NULL,
     precio_unitario  DECIMAL(10,2)    NOT NULL,
     total            DECIMAL(10,2)    NOT NULL,
@@ -58,9 +68,9 @@ CREATE TABLE pedidos (
     estado           ENUM('confirmado', 'cancelado') NOT NULL DEFAULT 'confirmado',
     cancelado_en     DATETIME         NULL,
     KEY ix_pedidos_usuario (usuario_id, creado_en),
-    KEY ix_pedidos_viaje (viaje_id, estado),
+    KEY ix_pedidos_salida (salida_id, estado),
     CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_pedidos_viaje   FOREIGN KEY (viaje_id)   REFERENCES viajes(id)   ON DELETE RESTRICT,
+    CONSTRAINT fk_pedidos_salida  FOREIGN KEY (salida_id)  REFERENCES salidas(id)  ON DELETE RESTRICT,
     CONSTRAINT ck_pedidos_plazas  CHECK (plazas BETWEEN 1 AND 5),
     CONSTRAINT ck_pedidos_precio  CHECK (precio_unitario >= 0),
     CONSTRAINT ck_pedidos_total   CHECK (total = precio_unitario * plazas),
@@ -86,16 +96,14 @@ CREATE TABLE testimoniales (
     CONSTRAINT ck_testimoniales_puntuacion CHECK (puntuacion BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Fechas relativas al día en que se ejecuta el script: los viajes siempre son futuros
-INSERT INTO viajes
-    (titulo, precio, fecha_ida, fecha_vuelta, imagen, descripcion, disponibles, slug)
-VALUES
-('Viaje a Canadá', 2400, TIMESTAMP(CURDATE() + INTERVAL 30 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 40 DAY, '18:00:00'), 'destinos_canada.jpg', 'Descubre la magia de Canadá, un destino donde la naturaleza y las grandes ciudades se unen para ofrecer experiencias inolvidables. Desde sus impresionantes montañas y lagos cristalinos hasta ciudades llenas de vida como Toronto, Vancouver y Montreal, cada rincón te sorprenderá. Un lugar perfecto para los amantes de la aventura, los paisajes y la cultura.', 12, 'viaje-a-canada'),
-('Viaje a Grecia', 1850, TIMESTAMP(CURDATE() + INTERVAL 55 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 65 DAY, '20:00:00'), 'destinos_grecia.jpg', 'Sumérgete en la belleza de Grecia, un destino lleno de historia, tradición y paisajes mediterráneos. Descubre sus islas de aguas turquesas, sus pueblos blancos, sus playas paradisíacas y sus monumentos milenarios. Disfruta de su gastronomía, sus atardeceres y el encanto de un país donde cada rincón parece sacado de una postal.', 15, 'viaje-a-grecia'),
-('Viaje a Londres', 1450, TIMESTAMP(CURDATE() + INTERVAL 80 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 87 DAY, '22:00:00'), 'destinos_londres.jpg', 'Vive la esencia de Londres, una ciudad vibrante donde la historia y la modernidad conviven en perfecta armonía. Pasea por sus emblemáticas calles, descubre el Big Ben, el Tower Bridge y el Palacio de Buckingham, y disfruta de sus museos, mercados y barrios llenos de personalidad. Una ciudad cosmopolita que siempre tiene algo nuevo que ofrecer.', 10, 'viaje-a-londres'),
-('Viaje a París', 1750, TIMESTAMP(CURDATE() + INTERVAL 110 DAY, '07:30:00'), TIMESTAMP(CURDATE() + INTERVAL 118 DAY, '19:00:00'), 'destinos_paris.jpg', 'Déjate conquistar por París, la ciudad del amor, el arte y la elegancia. Recorre sus encantadoras calles, contempla la Torre Eiffel, descubre el Museo del Louvre y disfruta de sus cafeterías y terrazas. Entre paseos junto al Sena, arquitectura espectacular y una gastronomía exquisita, París te invita a vivir una experiencia única.', 8, 'viaje-a-paris'),
-('Viaje a Río de Janeiro', 2400, TIMESTAMP(CURDATE() + INTERVAL 140 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 148 DAY, '21:00:00'), 'destinos_rio.jpg', 'Descubre la energía y el encanto de Río de Janeiro, una ciudad donde las playas, la música y la naturaleza crean una combinación espectacular. Disfruta de Copacabana e Ipanema, contempla las vistas desde el Cristo Redentor y déjate llevar por el ritmo de la samba. Un destino lleno de color, alegría y paisajes inolvidables.', 20, 'viaje-a-rio'),
-('Viaje a Roma', 2150, TIMESTAMP(CURDATE() + INTERVAL 170 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 177 DAY, '15:00:00'), 'destinos_roma.jpg', 'Viaja al corazón de la historia con Roma, una ciudad que enamora por su arte, arquitectura y tradición. Explora el Coliseo, la Fontana di Trevi, el Vaticano y sus encantadoras plazas. Pasea por sus calles llenas de historia, disfruta de una auténtica pizza italiana y déjate sorprender por la belleza de una ciudad donde cada rincón cuenta una historia.', 14, 'viaje-a-roma');
+-- Viajes (el producto). Sus fechas, precios y plazas van en salidas
+INSERT INTO viajes (titulo, imagen, descripcion, slug) VALUES
+('Viaje a Canadá', 'destinos_canada.jpg', 'Descubre la magia de Canadá, un destino donde la naturaleza y las grandes ciudades se unen para ofrecer experiencias inolvidables. Desde sus impresionantes montañas y lagos cristalinos hasta ciudades llenas de vida como Toronto, Vancouver y Montreal, cada rincón te sorprenderá. Un lugar perfecto para los amantes de la aventura, los paisajes y la cultura.', 'viaje-a-canada'),
+('Viaje a Grecia', 'destinos_grecia.jpg', 'Sumérgete en la belleza de Grecia, un destino lleno de historia, tradición y paisajes mediterráneos. Descubre sus islas de aguas turquesas, sus pueblos blancos, sus playas paradisíacas y sus monumentos milenarios. Disfruta de su gastronomía, sus atardeceres y el encanto de un país donde cada rincón parece sacado de una postal.', 'viaje-a-grecia'),
+('Viaje a Londres', 'destinos_londres.jpg', 'Vive la esencia de Londres, una ciudad vibrante donde la historia y la modernidad conviven en perfecta armonía. Pasea por sus emblemáticas calles, descubre el Big Ben, el Tower Bridge y el Palacio de Buckingham, y disfruta de sus museos, mercados y barrios llenos de personalidad. Una ciudad cosmopolita que siempre tiene algo nuevo que ofrecer.', 'viaje-a-londres'),
+('Viaje a París', 'destinos_paris.jpg', 'Déjate conquistar por París, la ciudad del amor, el arte y la elegancia. Recorre sus encantadoras calles, contempla la Torre Eiffel, descubre el Museo del Louvre y disfruta de sus cafeterías y terrazas. Entre paseos junto al Sena, arquitectura espectacular y una gastronomía exquisita, París te invita a vivir una experiencia única.', 'viaje-a-paris'),
+('Viaje a Río de Janeiro', 'destinos_rio.jpg', 'Descubre la energía y el encanto de Río de Janeiro, una ciudad donde las playas, la música y la naturaleza crean una combinación espectacular. Disfruta de Copacabana e Ipanema, contempla las vistas desde el Cristo Redentor y déjate llevar por el ritmo de la samba. Un destino lleno de color, alegría y paisajes inolvidables.', 'viaje-a-rio'),
+('Viaje a Roma', 'destinos_roma.jpg', 'Viaja al corazón de la historia con Roma, una ciudad que enamora por su arte, arquitectura y tradición. Explora el Coliseo, la Fontana di Trevi, el Vaticano y sus encantadoras plazas. Pasea por sus calles llenas de historia, disfruta de una auténtica pizza italiana y déjate sorprender por la belleza de una ciudad donde cada rincón cuenta una historia.', 'viaje-a-roma');
 
 -- Reseñas de demostración: sin usuario, cada una de su viaje y con una puntuación
 -- aleatoria de 3 a 5 estrellas. creado_en escalonado para tener un orden estable.
@@ -149,19 +157,48 @@ INSERT INTO testimoniales (viaje_id, nombre, puntuacion, mensaje, creado_en) VAL
 (@roma, 'Renata Luna', FLOOR(3 + RAND() * 3), 'Roma enamora. Caminar por sus calles es retroceder en el tiempo.', NOW() - INTERVAL 6 DAY),
 (@roma, 'Cristóbal Ramos', FLOOR(3 + RAND() * 3), 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
 
+-- Salidas: fechas relativas al día en que se ejecuta el script. Tres futuras por
+-- viaje (la del medio, temporada alta, más cara) y una de Grecia ya terminada.
+-- Las plazas "disponibles" ya descuentan los pedidos de ejemplo.
+INSERT INTO salidas (viaje_id, fecha_ida, fecha_vuelta, precio, disponibles) VALUES
+(@canada, TIMESTAMP(CURDATE() + INTERVAL 30 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 40 DAY, '18:00:00'), 2400, 12),
+(@canada, TIMESTAMP(CURDATE() + INTERVAL 90 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 100 DAY, '18:00:00'), 2650, 16),
+(@canada, TIMESTAMP(CURDATE() + INTERVAL 150 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 160 DAY, '18:00:00'), 2400, 16),
+(@grecia, TIMESTAMP(CURDATE() + INTERVAL 55 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 65 DAY, '20:00:00'), 1850, 15),
+(@grecia, TIMESTAMP(CURDATE() + INTERVAL 115 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 125 DAY, '20:00:00'), 2050, 18),
+(@grecia, TIMESTAMP(CURDATE() + INTERVAL 175 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 185 DAY, '20:00:00'), 1850, 18),
+(@londres, TIMESTAMP(CURDATE() + INTERVAL 80 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 87 DAY, '22:00:00'), 1450, 10),
+(@londres, TIMESTAMP(CURDATE() + INTERVAL 140 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 147 DAY, '22:00:00'), 1600, 12),
+(@londres, TIMESTAMP(CURDATE() + INTERVAL 200 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 207 DAY, '22:00:00'), 1450, 12),
+(@paris, TIMESTAMP(CURDATE() + INTERVAL 110 DAY, '07:30:00'), TIMESTAMP(CURDATE() + INTERVAL 118 DAY, '19:00:00'), 1750, 8),
+(@paris, TIMESTAMP(CURDATE() + INTERVAL 170 DAY, '07:30:00'), TIMESTAMP(CURDATE() + INTERVAL 178 DAY, '19:00:00'), 1950, 12),
+(@paris, TIMESTAMP(CURDATE() + INTERVAL 230 DAY, '07:30:00'), TIMESTAMP(CURDATE() + INTERVAL 238 DAY, '19:00:00'), 1750, 12),
+(@rio, TIMESTAMP(CURDATE() + INTERVAL 140 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 148 DAY, '21:00:00'), 2400, 20),
+(@rio, TIMESTAMP(CURDATE() + INTERVAL 200 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 208 DAY, '21:00:00'), 2650, 20),
+(@rio, TIMESTAMP(CURDATE() + INTERVAL 260 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 268 DAY, '21:00:00'), 2400, 20),
+(@roma, TIMESTAMP(CURDATE() + INTERVAL 170 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 177 DAY, '15:00:00'), 2150, 14),
+(@roma, TIMESTAMP(CURDATE() + INTERVAL 230 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 237 DAY, '15:00:00'), 2350, 15),
+(@roma, TIMESTAMP(CURDATE() + INTERVAL 290 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 297 DAY, '15:00:00'), 2150, 15),
+(@grecia, TIMESTAMP(CURDATE() - INTERVAL 40 DAY, '10:00:00'), TIMESTAMP(CURDATE() - INTERVAL 30 DAY, '20:00:00'), 1850, 9);
+
 -- Usuarios de demostración (sólo para uso local). Contraseña de ambos: demo1234
 INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES
 ('Administración', 'admin@agencia.test', 'scrypt$868758e273a30dff63bd286dfe58be42$af17df9cae8e9577c68a8bb99d5936a3bd3474d174e284f8c7706b889bd05df47eb24f427d9b3a43d63a30f9788a357cd157d0ee2465a34a5f56bdea1c9004aa', 'admin'),
 ('Cliente Demo', 'cliente@agencia.test', 'scrypt$2eded910ec36cb6e1c165c8536bd5c9b$8a7f98e4cefc9000750ce38f7c510604ec7578fbba26df915cded52a2f5adb2903801a00549e2110f1f4333a3c1870709896c9a171ad90d3b3dc693b3b9930a8', 'cliente');
 
--- Pedidos de ejemplo del cliente de demostración. Las plazas "disponibles" de los
--- viajes ya son las que quedan tras estos pedidos.
-INSERT INTO pedidos (usuario_id, viaje_id, plazas, precio_unitario, total, creado_en)
-SELECT u.id, v.id, 2, v.precio, v.precio * 2, NOW() - INTERVAL 6 DAY
-FROM usuarios u JOIN viajes v ON v.slug = 'viaje-a-canada'
-WHERE u.email = 'cliente@agencia.test';
+-- Pedidos de ejemplo del cliente de demostración: 2 plazas en la primera salida
+-- de Canadá, 1 en la primera de Roma y 1 en la salida ya terminada de Grecia
+-- (sin reseñar, para poder probar a escribir una reseña).
+SET @cliente = (SELECT id FROM usuarios WHERE email = 'cliente@agencia.test');
 
-INSERT INTO pedidos (usuario_id, viaje_id, plazas, precio_unitario, total, creado_en)
-SELECT u.id, v.id, 1, v.precio, v.precio, NOW() - INTERVAL 2 DAY
-FROM usuarios u JOIN viajes v ON v.slug = 'viaje-a-roma'
-WHERE u.email = 'cliente@agencia.test';
+INSERT INTO pedidos (usuario_id, salida_id, plazas, precio_unitario, total, creado_en)
+SELECT @cliente, s.id, 2, s.precio, s.precio * 2, NOW() - INTERVAL 6 DAY
+FROM salidas s WHERE s.viaje_id = @canada ORDER BY s.fecha_ida LIMIT 1;
+
+INSERT INTO pedidos (usuario_id, salida_id, plazas, precio_unitario, total, creado_en)
+SELECT @cliente, s.id, 1, s.precio, s.precio, NOW() - INTERVAL 2 DAY
+FROM salidas s WHERE s.viaje_id = @roma ORDER BY s.fecha_ida LIMIT 1;
+
+INSERT INTO pedidos (usuario_id, salida_id, plazas, precio_unitario, total, creado_en)
+SELECT @cliente, s.id, 1, s.precio, s.precio, NOW() - INTERVAL 50 DAY
+FROM salidas s WHERE s.viaje_id = @grecia AND s.fecha_vuelta < NOW() ORDER BY s.fecha_ida LIMIT 1;

@@ -4,7 +4,7 @@ include ./layout/iconos
 include ./layout/estrellas
 
 block contenido
-    - const dias = duracionEnDias(viaje.fecha_ida, viaje.fecha_vuelta)
+    - const dias = salida ? duracionEnDias(salida.fecha_ida, salida.fecha_vuelta) : null
     main
         section.seccion.pt-4
             .container
@@ -15,95 +15,117 @@ block contenido
                         li(aria-current="page")= viaje.titulo
 
                 .row.mt-4
-                    //- Foto (con aviso si quedan pocas plazas: dato real)
+                    //- Foto (con aviso si quedan pocas plazas en la salida elegida: dato real)
                     .col-md-5.mb-4.mb-md-0
                         .ficha-foto
                             img(src=`/img/destinos/${imagenGrande}`, alt=viaje.titulo)
                             if pocasPlazas
-                                span.ficha-foto__aviso= viaje.disponibles > 0 ? 'Quedan pocas plazas' : 'Completo'
+                                span.ficha-foto__aviso= salida.disponibles > 0 ? 'Quedan pocas plazas' : 'Completo'
 
                     //- Información
                     .col-md-7.pl-md-5
                         +cabeceraSeccion('tu próximo destino', viaje.titulo, 'h1')(class="text-md-left")
 
-                        .ficha-resumen
-                            .ficha-resumen__precio
-                                strong= formatearPrecio(viaje.precio)
-                                span por persona · todo incluido
+                        .ficha-resumen#reserva
+                            if !salida
+                                //- Sin salidas futuras: el viaje no está a la venta ahora mismo
+                                p.ficha-resumen__aviso Sin fechas programadas por ahora
+                            else
+                                .ficha-resumen__precio
+                                    strong= formatearPrecio(salida.precio)
+                                    span por persona · todo incluido
                             if valoracion.total
                                 a.ficha-valoracion(href="#opiniones")
                                     +estrellas(Math.round(valoracion.media))
                                     strong= valoracion.media.toLocaleString('es-ES', { minimumFractionDigits: 1 })
                                     span · #{valoracion.total === 1 ? '1 reseña' : `${valoracion.total} reseñas`}
 
-                            ul.ficha-resumen__datos
-                                li
-                                    +iconoDespegue
-                                    span
-                                        small Inicio
-                                        | #{formatearFecha(viaje.fecha_ida)}
-                                li
-                                    +iconoAterrizaje
-                                    span
-                                        small Fin
-                                        | #{formatearFecha(viaje.fecha_vuelta)}
-                                if dias
-                                    li
-                                        +iconoDuracion
-                                        span
-                                            small Duración
-                                            | #{textoDias(dias)}
-                                li
-                                    +iconoPlazas
-                                    span
-                                        small Plazas
-                                        | #{textoPlazas(viaje.disponibles)}
+                            if salida
+                                //- Fechas disponibles: cada una es un enlace (sin JS) que elige esa salida
+                                if salidas.length > 1
+                                    h2.ficha-salidas__titulo Elige fecha
+                                    ul.ficha-salidas
+                                        each s in salidas
+                                            - const elegida = s.id === salida.id
+                                            li
+                                                a.ficha-salidas__opcion(href=`/viajes/${viaje.slug}?salida=${s.id}#reserva` class=elegida ? 'ficha-salidas__opcion--elegida' : null aria-current=elegida ? 'true' : null)
+                                                    span.ficha-salidas__fechas #{formatearFecha(s.fecha_ida)} – #{formatearFecha(s.fecha_vuelta)}
+                                                    span.ficha-salidas__precio= formatearPrecio(s.precio)
+                                                    span.ficha-salidas__plazas
+                                                        if s.disponibles === 0
+                                                            | Completo
+                                                        else if s.disponibles <= umbralPocasPlazas
+                                                            | Quedan #{textoPlazas(s.disponibles)}
+                                                        else
+                                                            | #{textoPlazas(s.disponibles)}
 
-                            //- Reserva: el contenido depende del viaje y de quién lo mira
-                            if empezado
-                                p.ficha-resumen__aviso Este viaje ya ha salido
-                            else if viaje.disponibles === 0
-                                p.ficha-resumen__aviso No quedan plazas
-                            else if !usuario
-                                a.btn.btn-success.btn-block(href="/login") Inicia sesión para reservar
-                            else if usuario.rol !== 'cliente'
-                                p.ficha-resumen__aviso Las reservas las hacen los clientes desde su cuenta
-                            else if limiteAlcanzado
-                                //- Máximo de plazas por cliente en este viaje ya reservado
-                                p.ficha-resumen__aviso
-                                    | Ya has reservado el máximo de #{textoPlazas(plazasDelCliente)} en este viaje.
-                                    |
-                                    a(href="/mis-pedidos") Ver mis pedidos
-                            else
-                                - const elegidas = Math.min(Math.max(Number.parseInt(plazasElegidas, 10) || 1, 1), maxPlazas)
-                                if errorReserva
-                                    .alert.alert-danger.text-center= errorReserva
-                                if plazasDelCliente
-                                    p.ficha-reserva__nota.ficha-reserva__nota--previa
-                                        | Ya tienes #{textoPlazas(plazasDelCliente)} en este viaje: puedes reservar #{textoPlazas(maxPlazas)} más.
-                                form.ficha-reserva(action=`/viajes/${viaje.slug}/reservar` method="POST")
-                                    input(type="hidden" name="_csrf" value=csrfToken)
-                                    label(for="plazas") Número de plazas
-                                    .ficha-reserva__fila
-                                        select#plazas.form-control(name="plazas")
-                                            - for (let n = 1; n <= maxPlazas; n++)
-                                                option(value=n selected=n === elegidas)= textoPlazas(n)
-                                        button.btn.btn-success(type="submit") Reservar
-                                    p.ficha-reserva__total
-                                        | Total:
-                                        strong#total-reserva(data-precio=viaje.precio)= formatearPrecio(viaje.precio * elegidas)
-                                    p.ficha-reserva__nota Pago simulado: la reserva queda confirmada al momento.
-                                //- Actualiza el total al cambiar las plazas (sin JS se ve el del valor inicial)
-                                script.
-                                    (function () {
-                                        var selector = document.getElementById('plazas');
-                                        var total = document.getElementById('total-reserva');
-                                        if (!selector || !total) return;
-                                        var formato = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
-                                        selector.addEventListener('change', function () {
-                                            total.textContent = formato.format(Number(total.dataset.precio) * Number(selector.value));
-                                        });
-                                    })();
+                                ul.ficha-resumen__datos
+                                    li
+                                        +iconoDespegue
+                                        span
+                                            small Inicio
+                                            | #{formatearFecha(salida.fecha_ida)}
+                                    li
+                                        +iconoAterrizaje
+                                        span
+                                            small Fin
+                                            | #{formatearFecha(salida.fecha_vuelta)}
+                                    if dias
+                                        li
+                                            +iconoDuracion
+                                            span
+                                                small Duración
+                                                | #{textoDias(dias)}
+                                    li
+                                        +iconoPlazas
+                                        span
+                                            small Plazas
+                                            | #{textoPlazas(salida.disponibles)}
+
+                                //- Reserva: el contenido depende de la salida elegida y de quién la mira
+                                if salida.disponibles === 0
+                                    p.ficha-resumen__aviso No quedan plazas en esta salida
+                                else if !usuario
+                                    a.btn.btn-success.btn-block(href="/login") Inicia sesión para reservar
+                                else if usuario.rol !== 'cliente'
+                                    p.ficha-resumen__aviso Las reservas las hacen los clientes desde su cuenta
+                                else if limiteAlcanzado
+                                    //- Máximo de plazas por cliente en esta salida ya reservado
+                                    p.ficha-resumen__aviso
+                                        | Ya has reservado el máximo de #{textoPlazas(plazasDelCliente)} en esta salida.
+                                        |
+                                        a(href="/mis-pedidos") Ver mis pedidos
+                                else
+                                    - const elegidas = Math.min(Math.max(Number.parseInt(plazasElegidas, 10) || 1, 1), maxPlazas)
+                                    if errorReserva
+                                        .alert.alert-danger.text-center= errorReserva
+                                    if plazasDelCliente
+                                        p.ficha-reserva__nota.ficha-reserva__nota--previa
+                                            | Ya tienes #{textoPlazas(plazasDelCliente)} en esta salida: puedes reservar #{textoPlazas(maxPlazas)} más.
+                                    form.ficha-reserva(action=`/viajes/${viaje.slug}/reservar` method="POST")
+                                        input(type="hidden" name="_csrf" value=csrfToken)
+                                        input(type="hidden" name="salida_id" value=salida.id)
+                                        label(for="plazas") Número de plazas
+                                        .ficha-reserva__fila
+                                            select#plazas.form-control(name="plazas")
+                                                - for (let n = 1; n <= maxPlazas; n++)
+                                                    option(value=n selected=n === elegidas)= textoPlazas(n)
+                                            button.btn.btn-success(type="submit") Reservar
+                                        p.ficha-reserva__total
+                                            | Total:
+                                            strong#total-reserva(data-precio=salida.precio)= formatearPrecio(salida.precio * elegidas)
+                                        p.ficha-reserva__nota Pago simulado: la reserva queda confirmada al momento.
+                                    //- Actualiza el total al cambiar las plazas (sin JS se ve el del valor inicial)
+                                    script.
+                                        (function () {
+                                            var selector = document.getElementById('plazas');
+                                            var total = document.getElementById('total-reserva');
+                                            if (!selector || !total) return;
+                                            var formato = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+                                            selector.addEventListener('change', function () {
+                                                total.textContent = formato.format(Number(total.dataset.precio) * Number(selector.value));
+                                            });
+                                        })();
 
                         p.ficha-descripcion= viaje.descripcion
 

@@ -1,10 +1,9 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST } from './helpers.js';
+import { limpiarDatosDeTest, crearSalidaDePrueba, dentroDe, PREFIJO_SLUG_TEST } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../app.js';
 import db from '../config/db.js';
-import { Viaje } from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
 
 after(async () => {
@@ -22,29 +21,27 @@ test('Nosotros tiene el título principal con su antetítulo y la cita destacada
     assert.equal((html.match(/<h1/g) ?? []).length, 1, 'un único h1');
 });
 
-test('las cifras coinciden con la base de datos', async () => {
-    const [destinos, plazas, opiniones] = await Promise.all([
-        Viaje.count(), Viaje.sum('disponibles'), Testimonial.count()
-    ]);
+test('las cifras coinciden con la base de datos (sólo salidas futuras)', async () => {
+    const [[{ destinos, plazas }]] = await db.query(`SELECT COUNT(DISTINCT viaje_id) AS destinos, SUM(disponibles) AS plazas
+        FROM salidas WHERE fecha_ida > NOW()`);
+    const opiniones = await Testimonial.count();
     const html = (await request(app).get('/nosotros')).text;
     assert.deepEqual(cifrasDe(html), [
-        [destinos, 'destinos'],
-        [plazas, 'plazas disponibles'],
+        [Number(destinos), 'destinos'],
+        [Number(plazas), 'plazas disponibles'],
         [opiniones, 'opiniones de viajeros']
     ]);
 });
 
-test('las cifras se actualizan al crear un viaje', async () => {
+test('las cifras se actualizan al programar un viaje; uno ya pasado no cuenta', async () => {
     const antes = cifrasDe((await request(app).get('/nosotros')).text);
-    await Viaje.create({
-        titulo: 'Test Cifras',
-        precio: 1000,
-        fecha_ida: new Date('2031-01-01T10:00:00Z'),
-        fecha_vuelta: new Date('2031-01-05T10:00:00Z'),
-        imagen: 'destinos_roma.jpg',
-        descripcion: 'Viaje de prueba para las cifras.',
-        disponibles: 7,
+    await crearSalidaDePrueba({
+        titulo: 'Test Cifras', disponibles: 7, fecha_ida: new Date('2031-01-01T10:00:00Z'),
         slug: `${PREFIJO_SLUG_TEST}cifras`
+    });
+    await crearSalidaDePrueba({
+        titulo: 'Test Cifras Pasado', disponibles: 9, fecha_ida: dentroDe(-30),
+        slug: `${PREFIJO_SLUG_TEST}cifras-pasado`
     });
     const despues = cifrasDe((await request(app).get('/nosotros')).text);
     assert.equal(despues[0][0], antes[0][0] + 1);

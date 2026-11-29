@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
+import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST, dentroDe, crearSalidaDePrueba } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -26,28 +26,60 @@ after(async () => {
 let contador = 0;
 const crearPedido = async (usuario = cliente) => {
     contador += 1;
-    const viaje = await Viaje.create({
+    const viaje = await crearSalidaDePrueba({
         titulo: `Test Reseña Cliente ${contador}`,
         precio: 900,
-        fecha_ida: new Date('2034-07-01T09:00:00Z'),
-        fecha_vuelta: new Date('2034-07-08T09:00:00Z'),
+        fecha_ida: dentroDe(-10),
+        fecha_vuelta: dentroDe(-3),
         imagen: 'destinos_londres.jpg',
         descripcion: 'Viaje de prueba para reseñar desde Mis pedidos.',
         disponibles: 5,
         slug: `${PREFIJO_SLUG_TEST}resena-cliente-${contador}`
     });
-    return Pedido.create({ usuario_id: usuario.id, viaje_id: viaje.id, plazas: 2, precio_unitario: 900, total: 1800 });
+    const pedido = await Pedido.create({ usuario_id: usuario.id, salida_id: viaje.id, plazas: 2, precio_unitario: 900, total: 1800 });
+    pedido.viajeId = viaje.viaje_id;
+    return pedido;
 };
 
 const comoCliente = () => agenteConSesion(app, 'cliente@agencia.test');
 const ruta = pedido => `/mis-pedidos/${pedido.id}/resena`;
 
-test('"Mis pedidos" ofrece escribir la reseña de cada pedido sin reseña', async () => {
+test('"Mis pedidos" sólo ofrece reseñar los viajes ya terminados (Grecia en el seed)', async () => {
     const { agente } = await comoCliente();
     const html = (await agente.get('/mis-pedidos')).text;
-    const demo = await Pedido.findAll({ where: { usuario_id: cliente.id } });
-    for (const pedido of demo) {
-        assert.ok(html.includes(`href="/mis-pedidos/${pedido.id}/resena">Escribir reseña</a>`), `pedido ${pedido.id}`);
+    const [[grecia], futuros] = await Promise.all([
+        db.query(`SELECT p.id FROM pedidos p JOIN salidas s ON s.id = p.salida_id
+            WHERE p.usuario_id = ${cliente.id} AND s.fecha_vuelta < NOW()`),
+        db.query(`SELECT p.id FROM pedidos p JOIN salidas s ON s.id = p.salida_id JOIN viajes v ON v.id = s.viaje_id
+            WHERE p.usuario_id = ${cliente.id} AND s.fecha_ida > NOW() AND v.slug NOT LIKE 'test-%'`).then(r => r[0])
+    ]);
+    assert.equal(grecia.length, 1, 'el seed trae un pedido terminado');
+    assert.ok(html.includes(`href="/mis-pedidos/${grecia[0].id}/resena">Escribir reseña</a>`));
+    assert.equal(futuros.length, 2);
+    for (const { id } of futuros) {
+        assert.ok(!html.includes(`href="/mis-pedidos/${id}/resena"`), `pedido futuro ${id}`);
+    }
+    assert.match(html, /Podrás opinar cuando vuelvas del viaje/);
+});
+
+test('antes de volver no se puede reseñar: el formulario redirige y el envío da el motivo', async () => {
+    const futura = await crearSalidaDePrueba({
+        titulo: 'Test Reseña Futura', slug: `${PREFIJO_SLUG_TEST}resena-futura`,
+        fecha_ida: dentroDe(30), fecha_vuelta: dentroDe(35)
+    });
+    const enCurso = await crearSalidaDePrueba({
+        titulo: 'Test Reseña En Curso', slug: `${PREFIJO_SLUG_TEST}resena-en-curso`,
+        fecha_ida: dentroDe(-2), fecha_vuelta: dentroDe(3)
+    });
+    const { agente, token } = await comoCliente();
+    for (const salida of [futura, enCurso]) {
+        const pedido = await Pedido.create({ usuario_id: cliente.id, salida_id: salida.id, plazas: 1, precio_unitario: 1000, total: 1000 });
+        const formulario = await agente.get(ruta(pedido));
+        assert.equal(formulario.status, 302, salida.slug);
+        assert.equal(formulario.headers.location, '/mis-pedidos');
+        const envio = await agente.post(ruta(pedido)).type('form').send({ puntuacion: '5', mensaje: 'Aún no he hecho el viaje.', _csrf: token });
+        assert.match(envio.text, /Podrás opinar cuando vuelvas del viaje/, salida.slug);
+        assert.equal(await Testimonial.count({ where: { viaje_id: salida.viaje_id } }), 0);
     }
 });
 
@@ -70,7 +102,7 @@ test('un cliente publica su reseña: aviso, estrellas en Mis pedidos y sin volve
     assert.equal(res.status, 302);
     assert.equal(res.headers.location, '/mis-pedidos?ok=resena');
 
-    const resena = await Testimonial.findOne({ where: { viaje_id: pedido.viaje_id } });
+    const resena = await Testimonial.findOne({ where: { viaje_id: pedido.viajeId } });
     assert.equal(resena.puntuacion, 4);
     assert.equal(resena.mensaje, 'Un viaje estupendo, repetiremos.');
     assert.equal(resena.nombre, 'Cliente Demo');
@@ -94,7 +126,7 @@ test('un segundo envío del mismo pedido se rechaza con el motivo', async () => 
     const res = await agente.post(ruta(pedido)).type('form').send({ ...datos, mensaje: 'Segunda reseña del pedido.' });
     assert.equal(res.status, 200);
     assert.match(res.text, /Ya has reseñado este viaje/);
-    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viaje_id } }), 1);
+    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viajeId } }), 1);
 });
 
 test('con datos no válidos repinta el formulario con los errores y lo escrito', async () => {
@@ -112,7 +144,7 @@ test('con datos no válidos repinta el formulario con los errores y lo escrito',
     const conArrays = await agente.post(ruta(pedido)).type('form')
         .send(`puntuacion[]=4&puntuacion[]=5&mensaje=Mensaje%20largo%20de%20prueba&_csrf=${token}`);
     assert.equal(conArrays.status, 200);
-    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viaje_id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viajeId } }), 0);
 });
 
 test('la puntuación elegida se conserva al repintar el formulario', async () => {
@@ -128,7 +160,7 @@ test('el pedido de otro cliente, uno inexistente o un id raro dan 404', async ()
     assert.equal((await agente.get(ruta(ajeno))).status, 404);
     const post = await agente.post(ruta(ajeno)).type('form').send({ puntuacion: '1', mensaje: 'Intento de reseña ajena.', _csrf: token });
     assert.equal(post.status, 404);
-    assert.equal(await Testimonial.count({ where: { viaje_id: ajeno.viaje_id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: ajeno.viajeId } }), 0);
     assert.equal((await agente.get('/mis-pedidos/999999999/resena')).status, 404);
     assert.equal((await agente.get('/mis-pedidos/abc/resena')).status, 404);
 });
@@ -146,12 +178,12 @@ test('reseñar exige sesión de cliente y token CSRF', async (t) => {
     const { agente } = await comoCliente();
     const sinToken = await agente.post(ruta(pedido)).type('form').send({ puntuacion: '5', mensaje: 'Sin token CSRF válido.' });
     assert.equal(sinToken.status, 403);
-    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viaje_id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: pedido.viajeId } }), 0);
 });
 
 test('con dos pedidos del mismo viaje, al reseñar desde uno los dos muestran la reseña', async () => {
     const primero = await crearPedido();
-    const segundo = await Pedido.create({ usuario_id: cliente.id, viaje_id: primero.viaje_id, plazas: 1, precio_unitario: 900, total: 900 });
+    const segundo = await Pedido.create({ usuario_id: cliente.id, salida_id: primero.salida_id, plazas: 1, precio_unitario: 900, total: 900 });
     const { agente, token } = await comoCliente();
 
     await agente.post(ruta(primero)).type('form').send({ puntuacion: '5', mensaje: 'Reseña única del viaje.', _csrf: token });
@@ -167,5 +199,5 @@ test('con dos pedidos del mismo viaje, al reseñar desde uno los dos muestran la
 
     const reenvio = await agente.post(ruta(segundo)).type('form').send({ puntuacion: '1', mensaje: 'Segunda reseña del mismo viaje.', _csrf: token });
     assert.match(reenvio.text, /Ya has reseñado este viaje/);
-    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viaje_id } }), 1);
+    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viajeId } }), 1);
 });

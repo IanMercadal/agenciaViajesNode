@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
+import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -28,7 +28,7 @@ let contador = 0;
 const crearViaje = async ({ empezado = false } = {}) => {
     contador += 1;
     const inicio = empezado ? new Date(Date.now() - 86_400_000) : new Date('2035-07-01T09:00:00Z');
-    return Viaje.create({
+    return crearSalidaDePrueba({
         titulo: `Test Cancelar Ruta ${contador}`,
         precio: 250,
         fecha_ida: inicio,
@@ -51,7 +51,7 @@ const tarjetaDe = (html, viaje) => {
 
 test('cada pedido confirmado de un viaje futuro ofrece cancelarlo con confirmación', async () => {
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 2 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 2 });
     const { agente } = await comoCliente();
     const tarjeta = tarjetaDe((await agente.get('/mis-pedidos')).text, viaje);
     assert.ok(tarjeta.includes(`action="${ruta(pedido)}"`));
@@ -61,7 +61,7 @@ test('cada pedido confirmado de un viaje futuro ofrece cancelarlo con confirmaci
 
 test('cancelar desde Mis pedidos: aviso, tarjeta cancelada y plazas libres', async () => {
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 3 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 3 });
     const { agente, token } = await comoCliente();
 
     const res = await agente.post(ruta(pedido)).type('form').send({ _csrf: token });
@@ -80,43 +80,29 @@ test('cancelar desde Mis pedidos: aviso, tarjeta cancelada y plazas libres', asy
     assert.equal(viaje.disponibles, 10);
 });
 
-test('si el pedido era el último del viaje con reseña, se avisa y se borra', async () => {
+test('antes de salir se puede cancelar pero aún no reseñar: se avisa de que podrá opinar al volver', async () => {
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
-    await Testimonial.create({ viaje_id: viaje.id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 5, mensaje: 'Reseña que se borrará.' });
-    const { agente, token } = await comoCliente();
-
-    const tarjeta = tarjetaDe((await agente.get('/mis-pedidos')).text, viaje);
-    assert.match(tarjeta, /Las plazas quedarán libres\. También se borrará tu reseña de este viaje\."/);
-
-    const res = await agente.post(ruta(pedido)).type('form').send({ _csrf: token });
-    assert.equal(res.headers.location, '/mis-pedidos?ok=cancelado&plazas=1&resena=borrada');
-    assert.match((await agente.get(res.headers.location)).text, /se han liberado 1 plaza\. También se ha borrado tu reseña de este viaje/);
-    assert.equal(await Testimonial.count({ where: { viaje_id: viaje.id } }), 0);
-});
-
-test('con otro pedido confirmado del viaje, la confirmación no habla de la reseña', async () => {
-    const viaje = await crearViaje();
-    await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
-    await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
-    await Testimonial.create({ viaje_id: viaje.id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 5, mensaje: 'Reseña que se mantiene.' });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 1 });
     const { agente } = await comoCliente();
-    const html = (await agente.get('/mis-pedidos')).text;
-    assert.ok(!html.includes('También se borrará tu reseña'));
+    const tarjeta = tarjetaDe((await agente.get('/mis-pedidos')).text, viaje);
+    assert.match(tarjeta, /<span class="tarjeta-pedido__pendiente">Podrás opinar cuando vuelvas del viaje<\/span>/);
+    assert.ok(!tarjeta.includes('Escribir reseña'));
+    assert.ok(tarjeta.includes(`action="${ruta(pedido)}"`));
+    assert.ok(!tarjeta.includes('reseña de este viaje'), 'la confirmación ya no habla de borrar reseñas');
 });
 
 test('un pedido ya cancelado o de un viaje ya salido vuelve con el motivo', async () => {
     const { agente, token } = await comoCliente();
 
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 1 });
     await agente.post(ruta(pedido)).type('form').send({ _csrf: token });
     const otraVez = await agente.post(ruta(pedido)).type('form').send({ _csrf: token });
     assert.equal(otraVez.headers.location, '/mis-pedidos?error=ya-cancelado');
     assert.match((await agente.get(otraVez.headers.location)).text, /alert-danger aviso-admin text-center">Este pedido ya está cancelado/);
 
     const salido = await crearViaje({ empezado: true });
-    const viejo = await Pedido.create({ usuario_id: cliente.id, viaje_id: salido.id, plazas: 1, precio_unitario: 250, total: 250 });
+    const viejo = await Pedido.create({ usuario_id: cliente.id, salida_id: salido.id, plazas: 1, precio_unitario: 250, total: 250 });
     const tarjeta = tarjetaDe((await agente.get('/mis-pedidos')).text, salido);
     assert.ok(!tarjeta.includes('Cancelar reserva'), 'un viaje salido no ofrece cancelar');
     const res = await agente.post(ruta(viejo)).type('form').send({ _csrf: token });
@@ -125,7 +111,7 @@ test('un pedido ya cancelado o de un viaje ya salido vuelve con el motivo', asyn
 
 test('el pedido de otro cliente, uno inexistente o un id raro dan 404', async () => {
     const viaje = await crearViaje();
-    const ajeno = await reservar({ usuario: otroCliente, slug: viaje.slug, plazas: 2 });
+    const ajeno = await reservar({ usuario: otroCliente, salidaId: viaje.id, plazas: 2 });
     const { agente, token } = await comoCliente();
     assert.equal((await agente.post(ruta(ajeno)).type('form').send({ _csrf: token })).status, 404);
     assert.equal((await agente.post('/mis-pedidos/999999999/cancelar').type('form').send({ _csrf: token })).status, 404);
@@ -137,7 +123,7 @@ test('el pedido de otro cliente, uno inexistente o un id raro dan 404', async ()
 test('cancelar exige sesión de cliente y token CSRF', async (t) => {
     t.mock.method(console, 'warn', () => {});
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 1 });
 
     assert.equal((await request(app).post(ruta(pedido))).status, 403, 'sin sesión ni token');
 
@@ -153,7 +139,7 @@ test('cancelar exige sesión de cliente y token CSRF', async (t) => {
 
 test('el panel de pedidos muestra el estado de cada pedido', async () => {
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 2 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 2 });
     const { agente: clienteAgente, token } = await comoCliente();
     await clienteAgente.post(ruta(pedido)).type('form').send({ _csrf: token });
 
@@ -163,5 +149,5 @@ test('el panel de pedidos muestra el estado de cada pedido', async () => {
     const fila = html.slice(html.lastIndexOf('<tr', html.indexOf(`href="/viajes/${viaje.slug}"`)));
     assert.match(fila, /^<tr class="fila-cancelada">/);
     assert.match(fila, /<span class="tarjeta-pedido__estado">Cancelado el /);
-    assert.match(html, /<a href="\/viajes\/viaje-a-roma">Viaje a Roma<\/a><\/td><td class="text-right">1<\/td><td class="text-right text-nowrap">2150 €<\/td><td class="text-nowrap">Confirmado<\/td>/);
+    assert.match(html, /<a href="\/viajes\/viaje-a-roma">Viaje a Roma<\/a><\/td><td class="text-nowrap">[^<]+<\/td><td class="text-right">1<\/td><td class="text-right text-nowrap">2150 €<\/td><td class="text-nowrap">Confirmado<\/td>/);
 });

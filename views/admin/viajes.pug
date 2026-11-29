@@ -17,23 +17,25 @@ block contenido
                     thead
                         tr
                             th Viaje
-                            th Inicio
-                            th Fin
-                            th.text-right Precio
-                            th.text-right Libres
-                            th.text-right Vendidas
+                            th Próxima salida
+                            th.text-right Salidas futuras
                             th.text-right Acciones
                     tbody
                         each viaje in viajes
+                            //- viaje.salidas sólo trae las futuras, ordenadas por fecha
+                            - const proxima = viaje.salidas[0]
                             tr
                                 td
                                     a(href=`/viajes/${viaje.slug}`)= viaje.titulo
-                                td= formatearFecha(viaje.fecha_ida)
-                                td= formatearFecha(viaje.fecha_vuelta)
-                                td.text-right.text-nowrap= formatearPrecio(viaje.precio)
-                                td.text-right= viaje.disponibles
-                                td.text-right= vendidas(viaje)
+                                td.text-nowrap
+                                    if proxima
+                                        | #{formatearFecha(proxima.fecha_ida)}
+                                    else
+                                        span.text-muted Sin fechas (no se muestra en la web)
+                                td.text-right= viaje.salidas.length
                                 td.text-right.text-nowrap
+                                    a.btn-admin(href=`/admin/viajes/${viaje.id}/salidas`) Salidas
+                                    |
                                     a.btn-admin.btn-admin--contorno(href=`/admin/viajes/${viaje.id}/editar`) Editar
                                     //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS
                                     form.form-admin-inline(action=`/admin/viajes/${viaje.id}/eliminar` method="POST" data-confirmacion=`¿Eliminar «${viaje.titulo}»? Esta acción no se puede deshacer.` onsubmit="return confirm(this.dataset.confirmacion)")

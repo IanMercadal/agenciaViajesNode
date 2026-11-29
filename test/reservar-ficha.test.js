@@ -1,10 +1,10 @@
-import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST } from './helpers.js';
+import { limpiarDatosDeTest, agenteConSesion, PREFIJO_SLUG_TEST, crearSalidaDePrueba } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../app.js';
 import db from '../config/db.js';
-import { Viaje, Pedido } from '../models/asociaciones.js';
+import { Viaje, Salida, Pedido } from '../models/asociaciones.js';
 
 after(async () => {
     await limpiarDatosDeTest(db);
@@ -17,7 +17,7 @@ let contador = 0;
 const crearViaje = async ({ disponibles = 6, empezado = false } = {}) => {
     contador += 1;
     const inicio = empezado ? new Date(Date.now() - 86_400_000) : new Date('2034-02-01T09:00:00Z');
-    return Viaje.create({
+    return crearSalidaDePrueba({
         titulo: `Test Ficha Reserva ${contador}`,
         precio: 1500,
         fecha_ida: inicio,
@@ -48,52 +48,52 @@ test('la ficha muestra el bloque de reserva adecuado en cada caso', async () => 
     // Cliente: formulario con tantas opciones como plazas libres (máximo 5)
     const { agente } = await comoCliente();
     const html = texto((await agente.get(`/viajes/${normal.slug}`)).text);
-    assert.match(html, new RegExp(`<form class="ficha-reserva" action="/viajes/${normal.slug}/reservar" method="POST"><input type="hidden" name="_csrf"`));
+    assert.match(html, new RegExp(`<form class="ficha-reserva" action="/viajes/${normal.slug}/reservar" method="POST"><input type="hidden" name="_csrf" value="[0-9a-f]+"><input type="hidden" name="salida_id" value="${normal.id}">`));
     assert.equal((html.match(/<option value="\d+"/g) ?? []).length, 3);
     assert.match(html, /<strong id="total-reserva" data-precio="1500">1500 €<\/strong>/);
 
-    // Sin plazas y ya empezado (para cualquiera)
-    assert.match((await agente.get(`/viajes/${completo.slug}`)).text, /No quedan plazas/);
-    assert.match((await agente.get(`/viajes/${empezado.slug}`)).text, /Este viaje ya ha salido/);
+    // Sin plazas, y un viaje cuya única salida ya ha empezado (para cualquiera)
+    assert.match((await agente.get(`/viajes/${completo.slug}`)).text, /No quedan plazas en esta salida/);
+    assert.match((await agente.get(`/viajes/${empezado.slug}`)).text, /Sin fechas programadas por ahora/);
     assert.ok(!(await agente.get(`/viajes/${empezado.slug}`)).text.includes('class="ficha-reserva"'));
 });
 
 test('un cliente reserva desde la ficha y se descuentan las plazas', async () => {
     const viaje = await crearViaje({ disponibles: 6 });
     const { agente, token } = await comoCliente();
-    const res = await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '2', _csrf: token });
+    const res = await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '2', _csrf: token });
 
     assert.equal(res.status, 302);
     assert.equal(res.headers.location, '/mis-pedidos?ok=reservado');
     await viaje.reload();
     assert.equal(viaje.disponibles, 4);
-    assert.equal(await Pedido.count({ where: { viaje_id: viaje.id } }), 1);
+    assert.equal(await Pedido.count({ where: { salida_id: viaje.id } }), 1);
 });
 
 test('una reserva rechazada vuelve a la ficha con el motivo y sin crear el pedido', async () => {
     const viaje = await crearViaje({ disponibles: 2 });
     const { agente, token } = await comoCliente();
-    const res = await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '5', _csrf: token });
+    const res = await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '5', _csrf: token });
 
     assert.equal(res.status, 200);
     assert.match(res.text, /<div class="alert alert-danger text-center">Solo quedan 2 plazas<\/div>/);
-    assert.equal(await Pedido.count({ where: { viaje_id: viaje.id } }), 0);
+    assert.equal(await Pedido.count({ where: { salida_id: viaje.id } }), 0);
 });
 
 test('reservar exige sesión de cliente y token CSRF', async (t) => {
     t.mock.method(console, 'warn', () => {});
     const viaje = await crearViaje();
 
-    const anonimo = await request(app).post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '1' });
+    const anonimo = await request(app).post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '1' });
     assert.ok([302, 403].includes(anonimo.status), 'sin sesión no reserva');
 
     const { agente: admin, token: tokenAdmin } = await agenteConSesion(app, 'admin@agencia.test');
-    assert.equal((await admin.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '1', _csrf: tokenAdmin })).status, 403);
+    assert.equal((await admin.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '1', _csrf: tokenAdmin })).status, 403);
 
     const { agente } = await comoCliente();
-    assert.equal((await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '1' })).status, 403);
+    assert.equal((await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '1' })).status, 403);
 
-    assert.equal(await Pedido.count({ where: { viaje_id: viaje.id } }), 0);
+    assert.equal(await Pedido.count({ where: { salida_id: viaje.id } }), 0);
 });
 
 test('reservar un viaje inexistente da 404', async () => {
@@ -118,17 +118,17 @@ test('el cliente de demostración ve lo que le queda en Canadá (tiene 2 plazas)
     const { agente } = await comoCliente();
     const html = texto((await agente.get('/viajes/viaje-a-canada')).text);
     assert.equal(opciones(html), 3);
-    assert.match(html, /Ya tienes 2 plazas en este viaje: puedes reservar 3 plazas más\./);
+    assert.match(html, /Ya tienes 2 plazas en esta salida: puedes reservar 3 plazas más\./);
 });
 
 test('con el máximo reservado la ficha avisa y no muestra el formulario', async () => {
     const viaje = await crearViaje({ disponibles: 20 });
     const { agente, token } = await comoCliente();
-    await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '3', _csrf: token });
-    await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '2', _csrf: token });
+    await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '3', _csrf: token });
+    await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '2', _csrf: token });
 
     const html = texto((await agente.get(`/viajes/${viaje.slug}`)).text);
-    assert.match(html, /Ya has reservado el máximo de 5 plazas en este viaje\./);
+    assert.match(html, /Ya has reservado el máximo de 5 plazas en esta salida\./);
     assert.match(html, /<a href="\/mis-pedidos">Ver mis pedidos<\/a>/);
     assert.ok(!html.includes('class="ficha-reserva"'));
 });
@@ -136,10 +136,54 @@ test('con el máximo reservado la ficha avisa y no muestra el formulario', async
 test('pasarse del límite vuelve a la ficha con el motivo y el selector ajustado', async () => {
     const viaje = await crearViaje({ disponibles: 20 });
     const { agente, token } = await comoCliente();
-    await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '4', _csrf: token });
-    const res = await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ plazas: '3', _csrf: token });
+    await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '4', _csrf: token });
+    const res = await agente.post(`/viajes/${viaje.slug}/reservar`).type('form').send({ salida_id: String(viaje.id), plazas: '3', _csrf: token });
     assert.equal(res.status, 200);
-    assert.match(res.text, /Ya tienes 4 plazas en este viaje: puedes reservar 1 más como máximo/);
+    assert.match(res.text, /Ya tienes 4 plazas en esta salida: puedes reservar 1 más como máximo/);
     assert.equal(opciones(res.text), 1);
-    assert.equal(await Pedido.sum('plazas', { where: { viaje_id: viaje.id } }), 4);
+    assert.equal(await Pedido.sum('plazas', { where: { salida_id: viaje.id } }), 4);
+});
+
+// ── Reservar una salida concreta ──
+
+test('el formulario reserva la salida elegida, no siempre la primera', async () => {
+    const primera = await crearViaje({ disponibles: 8 });
+    const segunda = await Salida.create({
+        viaje_id: primera.viaje_id, fecha_ida: new Date('2034-06-01T09:00:00Z'),
+        fecha_vuelta: new Date('2034-06-05T09:00:00Z'), precio: 1800, disponibles: 8
+    });
+    const { agente, token } = await comoCliente();
+    const ficha = (await agente.get(`/viajes/${primera.slug}?salida=${segunda.id}`)).text;
+    assert.match(ficha, new RegExp(`name="salida_id" value="${segunda.id}"`));
+
+    const res = await agente.post(`/viajes/${primera.slug}/reservar`).type('form').send({ salida_id: String(segunda.id), plazas: '2', _csrf: token });
+    assert.equal(res.headers.location, '/mis-pedidos?ok=reservado');
+    const pedido = await Pedido.findOne({ where: { salida_id: segunda.id } });
+    assert.equal(Number(pedido.precio_unitario), 1800);
+    await primera.reload();
+    assert.equal(primera.disponibles, 8, 'la otra salida no cambia');
+});
+
+test('un error al reservar vuelve a la ficha con esa misma salida elegida', async () => {
+    const primera = await crearViaje({ disponibles: 8 });
+    const segunda = await Salida.create({
+        viaje_id: primera.viaje_id, fecha_ida: new Date('2034-07-01T09:00:00Z'),
+        fecha_vuelta: new Date('2034-07-05T09:00:00Z'), precio: 1800, disponibles: 1
+    });
+    const { agente, token } = await comoCliente();
+    const res = await agente.post(`/viajes/${primera.slug}/reservar`).type('form').send({ salida_id: String(segunda.id), plazas: '2', _csrf: token });
+    assert.equal(res.status, 200);
+    assert.match(res.text, /Solo queda 1 plaza/);
+    assert.match(res.text, new RegExp(`ficha-salidas__opcion--elegida" href="[^"]*salida=${segunda.id}#reserva"`));
+});
+
+test('una salida de otro viaje, inexistente o sin indicar da 404 y no reserva nada', async () => {
+    const mio = await crearViaje({ disponibles: 5 });
+    const otro = await crearViaje({ disponibles: 5 });
+    const { agente, token } = await comoCliente();
+    for (const salida_id of [String(otro.id), '999999999', 'abc', undefined]) {
+        const res = await agente.post(`/viajes/${mio.slug}/reservar`).type('form').send({ salida_id, plazas: '1', _csrf: token });
+        assert.equal(res.status, 404, String(salida_id));
+    }
+    assert.equal(await Pedido.count({ where: { salida_id: [mio.id, otro.id] } }), 0);
 });

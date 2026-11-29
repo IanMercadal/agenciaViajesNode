@@ -1,0 +1,47 @@
+extends ../layout/index
+
+block contenido
+    - valores = valores || {}
+    main.container.mt-5.mb-5
+        h1.text-center= pagina
+        p.text-center.text-muted= viaje.titulo
+
+        .row.justify-content-center.mt-4
+            .col-lg-8
+                if errores
+                    each error in errores
+                        .alert.alert-danger.text-center= error.mensaje
+
+                form(action=accion method="POST")
+                    input(type="hidden" name="_csrf" value=csrfToken)
+
+                    //- Con reservas confirmadas las fechas no se pueden cambiar (se avisa y se bloquean)
+                    .form-row
+                        .form-group.col-md-6
+                            label(for="fecha_ida") Inicio del viaje
+                            input#fecha_ida.form-control(type="datetime-local" name="fecha_ida" value=valores.fecha_ida required readonly=fechasBloqueadas)
+                        .form-group.col-md-6
+                            label(for="fecha_vuelta") Fin del viaje
+                            input#fecha_vuelta.form-control(type="datetime-local" name="fecha_vuelta" value=valores.fecha_vuelta required readonly=fechasBloqueadas)
+                    if fechasBloqueadas
+                        p.form-text.text-muted.mt-n2.mb-3 Esta salida tiene reservas: sus fechas no se pueden cambiar. Si hace falta otra fecha, crea una salida nueva.
+
+                    .form-row
+                        .form-group.col-md-6
+                            label(for="precio") Precio por persona (€)
+                            input#precio.form-control(type="number" name="precio" value=valores.precio min="0" step="0.01" required)
+                        .form-group.col-md-6
+                            label(for="plazas_totales") Plazas totales
+                            input#plazas_totales.form-control(type="number" name="plazas_totales" value=valores.plazas_totales min=vendidas step="1" required aria-describedby="ayuda-plazas")
+                            small#ayuda-plazas.form-text.text-muted
+                                if vendidas
+                                    | Ya hay #{vendidas === 1 ? '1 plaza vendida' : `${vendidas} plazas vendidas`}: las libres serán las totales menos las vendidas.
+                                else
+                                    | Capacidad de la salida. Cada reserva descuenta sus plazas de las libres.
+
+                    small.form-text.text-muted.mb-3 Las fechas y horas se guardan tal cual se escriben (UTC). El precio de los pedidos ya hechos no cambia.
+
+                    input.btn.btn-success.btn-block(type="submit" value="Guardar salida")
+
+                p.text-center.mt-4
+                    a(href=`/admin/viajes/${viaje.id}/salidas`) ← Volver a las salidas

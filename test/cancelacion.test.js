@@ -1,8 +1,8 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST, crearSalidaDePrueba } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import db from '../config/db.js';
-import { Viaje, Usuario, Pedido, Testimonial } from '../models/asociaciones.js';
+import { Salida, Usuario, Pedido, Testimonial } from '../models/asociaciones.js';
 import { reservar, cancelarPedido, plazasDelCliente } from '../servicios/reservas.js';
 import { cifrarPassword } from '../utils/password.js';
 
@@ -28,7 +28,7 @@ let contador = 0;
 const crearViaje = async ({ disponibles = 10, empezado = false } = {}) => {
     contador += 1;
     const inicio = empezado ? new Date(Date.now() - 86_400_000) : new Date('2035-06-01T09:00:00Z');
-    return Viaje.create({
+    return crearSalidaDePrueba({
         titulo: `Test Cancelación ${contador}`,
         precio: 400,
         fecha_ida: inicio,
@@ -41,12 +41,12 @@ const crearViaje = async ({ disponibles = 10, empezado = false } = {}) => {
 };
 
 const resenar = viaje => Testimonial.create({
-    viaje_id: viaje.id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 4, mensaje: 'Reseña de prueba del viaje.'
+    viaje_id: viaje.viaje_id, usuario_id: cliente.id, nombre: cliente.nombre, puntuacion: 4, mensaje: 'Reseña de prueba del viaje.'
 });
 
 test('cancelar deja el pedido como cancelado con su fecha y libera las plazas', async () => {
     const viaje = await crearViaje({ disponibles: 10 });
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 3 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 3 });
 
     const resultado = await cancelarPedido({ usuario: cliente, pedidoId: String(pedido.id) });
     assert.equal(resultado.pedido.plazas, 3);
@@ -63,7 +63,7 @@ test('cancelar deja el pedido como cancelado con su fecha y libera las plazas', 
 
 test('un pedido ajeno, inexistente o con id raro no se encuentra y no cambia nada', async () => {
     const viaje = await crearViaje();
-    const ajeno = await reservar({ usuario: otroCliente, slug: viaje.slug, plazas: 2 });
+    const ajeno = await reservar({ usuario: otroCliente, salidaId: viaje.id, plazas: 2 });
 
     assert.equal(await cancelarPedido({ usuario: cliente, pedidoId: ajeno.id }), null);
     assert.equal(await cancelarPedido({ usuario: admin, pedidoId: ajeno.id }), null);
@@ -79,7 +79,7 @@ test('un pedido ajeno, inexistente o con id raro no se encuentra y no cambia nad
 
 test('un pedido ya cancelado no se puede volver a cancelar', async () => {
     const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 2 });
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 2 });
     await cancelarPedido({ usuario: cliente, pedidoId: pedido.id });
     await assert.rejects(cancelarPedido({ usuario: cliente, pedidoId: pedido.id }), { message: 'Este pedido ya está cancelado' });
     await viaje.reload();
@@ -88,8 +88,8 @@ test('un pedido ya cancelado no se puede volver a cancelar', async () => {
 
 test('no se puede cancelar un viaje que ya ha salido', async () => {
     const viaje = await crearViaje({ empezado: true });
-    const pedido = await Pedido.create({ usuario_id: cliente.id, viaje_id: viaje.id, plazas: 2, precio_unitario: 400, total: 800 });
-    await assert.rejects(cancelarPedido({ usuario: cliente, pedidoId: pedido.id }), { message: 'No se puede cancelar un viaje que ya ha salido' });
+    const pedido = await Pedido.create({ usuario_id: cliente.id, salida_id: viaje.id, plazas: 2, precio_unitario: 400, total: 800 });
+    await assert.rejects(cancelarPedido({ usuario: cliente, pedidoId: pedido.id }), { message: 'No se puede cancelar una salida que ya ha empezado' });
     await pedido.reload();
     assert.equal(pedido.estado, 'confirmado');
 });
@@ -97,7 +97,7 @@ test('no se puede cancelar un viaje que ya ha salido', async () => {
 test('dos cancelaciones simultáneas del mismo pedido sólo devuelven las plazas una vez', async () => {
     for (let ronda = 0; ronda < 3; ronda++) {
         const viaje = await crearViaje({ disponibles: 10 });
-        const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 4 });
+        const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 4 });
         const resultados = await Promise.allSettled([
             cancelarPedido({ usuario: cliente, pedidoId: pedido.id }),
             cancelarPedido({ usuario: cliente, pedidoId: pedido.id })
@@ -111,48 +111,42 @@ test('dos cancelaciones simultáneas del mismo pedido sólo devuelven las plazas
 
 test('cancelaciones y reservas a la vez: libres + confirmadas = capacidad', async () => {
     const viaje = await crearViaje({ disponibles: 20 });
-    const a = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 3 });
-    const b = await reservar({ usuario: otroCliente, slug: viaje.slug, plazas: 2 });
+    const a = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 3 });
+    const b = await reservar({ usuario: otroCliente, salidaId: viaje.id, plazas: 2 });
 
     await Promise.all([
         cancelarPedido({ usuario: cliente, pedidoId: a.id }),
-        reservar({ usuario: otroCliente, slug: viaje.slug, plazas: 3 }),
+        reservar({ usuario: otroCliente, salidaId: viaje.id, plazas: 3 }),
         cancelarPedido({ usuario: otroCliente, pedidoId: b.id }),
-        reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 })
+        reservar({ usuario: cliente, salidaId: viaje.id, plazas: 1 })
     ]);
 
     await viaje.reload();
-    const confirmadas = await Pedido.sum('plazas', { where: { viaje_id: viaje.id, estado: 'confirmado' } });
+    const confirmadas = await Pedido.sum('plazas', { where: { salida_id: viaje.id, estado: 'confirmado' } });
     assert.equal(confirmadas, 4);
     assert.equal(viaje.disponibles + confirmadas, 20);
 });
 
 test('tras cancelar, el cliente puede volver a reservar hasta su límite de 5', async () => {
     const viaje = await crearViaje({ disponibles: 20 });
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 5 });
-    await assert.rejects(reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 }), /máximas/);
+    const pedido = await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 5 });
+    await assert.rejects(reservar({ usuario: cliente, salidaId: viaje.id, plazas: 1 }), /máximas/);
     await cancelarPedido({ usuario: cliente, pedidoId: pedido.id });
-    await reservar({ usuario: cliente, slug: viaje.slug, plazas: 5 });
+    await reservar({ usuario: cliente, salidaId: viaje.id, plazas: 5 });
     assert.equal(await plazasDelCliente(cliente.id, viaje.id), 5);
 });
 
-test('cancelar el único pedido del viaje borra la reseña del cliente', async () => {
-    const viaje = await crearViaje();
-    const pedido = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
-    await resenar(viaje);
+test('cancelar una salida futura no toca la reseña que el cliente escribió tras otra salida ya terminada', async () => {
+    // Salida terminada (con reseña) y salida futura del mismo viaje
+    const futura = await crearViaje();
+    const terminada = await Salida.create({
+        viaje_id: futura.viaje_id, fecha_ida: new Date(Date.now() - 20 * 86_400_000),
+        fecha_vuelta: new Date(Date.now() - 15 * 86_400_000), precio: 400, disponibles: 5
+    });
+    await Pedido.create({ usuario_id: cliente.id, salida_id: terminada.id, plazas: 1, precio_unitario: 400, total: 400 });
+    await resenar(futura);
+    const pedido = await reservar({ usuario: cliente, salidaId: futura.id, plazas: 1 });
 
-    const { resenaBorrada } = await cancelarPedido({ usuario: cliente, pedidoId: pedido.id });
-    assert.equal(resenaBorrada, true);
-    assert.equal(await Testimonial.count({ where: { viaje_id: viaje.id } }), 0);
-});
-
-test('con otro pedido confirmado del viaje la reseña se mantiene', async () => {
-    const viaje = await crearViaje();
-    const primero = await reservar({ usuario: cliente, slug: viaje.slug, plazas: 1 });
-    await reservar({ usuario: cliente, slug: viaje.slug, plazas: 2 });
-    await resenar(viaje);
-
-    const { resenaBorrada } = await cancelarPedido({ usuario: cliente, pedidoId: primero.id });
-    assert.equal(resenaBorrada, false);
-    assert.equal(await Testimonial.count({ where: { viaje_id: viaje.id } }), 1);
+    await cancelarPedido({ usuario: cliente, pedidoId: pedido.id });
+    assert.equal(await Testimonial.count({ where: { viaje_id: futura.viaje_id } }), 1);
 });

@@ -1063,3 +1063,65 @@ header .nav .btn-cuenta--contorno:hover,
 .fila-cancelada .tarjeta-pedido__estado {
     margin: 0;
 }
+
+/* ── Salidas (varias fechas por viaje) ── */
+.tarjeta-viaje__fechas {
+    margin-bottom: .5rem;
+    color: #0E7F93;
+    font-size: .85rem;
+    font-weight: 700;
+}
+.ficha-salidas__titulo {
+    margin: 1rem 0 .5rem;
+    font-size: 1.3rem;
+    color: #0E7F93;
+}
+.ficha-salidas {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    display: grid;
+    gap: .4rem;
+}
+.ficha-salidas__opcion {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: .75rem;
+    align-items: center;
+    padding: .5rem .75rem;
+    border: 1px solid #dee2e6;
+    border-radius: .6rem;
+    color: #333;
+    font-size: .9rem;
+}
+.ficha-salidas__opcion:hover,
+.ficha-salidas__opcion:focus {
+    border-color: #15B9D5;
+    color: #333;
+    text-decoration: none;
+}
+.ficha-salidas__opcion--elegida {
+    border: 2px solid #15B9D5;
+    background-color: #E8F8FB;
+}
+.ficha-salidas__precio {
+    font-weight: 700;
+    color: #DC135F;
+}
+.ficha-salidas__plazas {
+    color: #777;
+    font-size: .8rem;
+    white-space: nowrap;
+}
+.tarjeta-pedido__pendiente {
+    color: #777;
+    font-style: italic;
+}
+@media (max-width: 575.98px) {
+    .ficha-salidas__opcion {
+        grid-template-columns: 1fr auto;
+    }
+    .ficha-salidas__plazas {
+        grid-column: 1 / -1;
+    }
+}

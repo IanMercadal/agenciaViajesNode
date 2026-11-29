@@ -1,4 +1,4 @@
-import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST, DOMINIO_TEST, dentroDe, crearSalidaDePrueba } from './helpers.js';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import db from '../config/db.js';
@@ -27,17 +27,19 @@ after(async () => {
 let contador = 0;
 const crearPedido = async (usuario = cliente) => {
     contador += 1;
-    const viaje = await Viaje.create({
+    const viaje = await crearSalidaDePrueba({
         titulo: `Test Reseñas ${contador}`,
         precio: 800,
-        fecha_ida: new Date('2034-05-01T09:00:00Z'),
-        fecha_vuelta: new Date('2034-05-06T09:00:00Z'),
+        fecha_ida: dentroDe(-10),
+        fecha_vuelta: dentroDe(-5),
         imagen: 'destinos_paris.jpg',
         descripcion: 'Viaje de prueba para el servicio de reseñas.',
         disponibles: 5,
         slug: `${PREFIJO_SLUG_TEST}resenas-${contador}`
     });
-    return Pedido.create({ usuario_id: usuario.id, viaje_id: viaje.id, plazas: 1, precio_unitario: 800, total: 800 });
+    const pedido = await Pedido.create({ usuario_id: usuario.id, salida_id: viaje.id, plazas: 1, precio_unitario: 800, total: 800 });
+    pedido.viajeId = viaje.viaje_id;
+    return pedido;
 };
 
 const valida = { puntuacion: '5', mensaje: 'Todo salió perfecto, muy recomendable.' };
@@ -48,7 +50,7 @@ test('un cliente publica la reseña de su pedido: viaje del pedido y su nombre',
     const resena = await publicarResena({ usuario: cliente, pedido, ...valida });
 
     assert.equal(resena.usuario_id, cliente.id);
-    assert.equal(resena.viaje_id, creado.viaje_id);
+    assert.equal(resena.viaje_id, creado.viajeId);
     assert.equal(resena.nombre, 'Cliente Demo');
     assert.equal(resena.puntuacion, 5);
 });
@@ -74,7 +76,7 @@ test('dos envíos simultáneos del mismo pedido: solo se guarda una reseña', as
     ]);
     assert.equal(resultados.filter(r => r.status === 'fulfilled').length, 1);
     assert.equal(resultados.find(r => r.status === 'rejected').reason.message, 'Ya has reseñado este viaje');
-    assert.equal(await Testimonial.count({ where: { viaje_id: creado.viaje_id } }), 1);
+    assert.equal(await Testimonial.count({ where: { viaje_id: creado.viajeId } }), 1);
 });
 
 test('puntuación y texto no válidos devuelven los mensajes del modelo', async () => {
@@ -95,7 +97,7 @@ test('puntuación y texto no válidos devuelven los mensajes del modelo', async 
             return true;
         });
     }
-    assert.equal(await Testimonial.count({ where: { viaje_id: creado.viaje_id } }), 0);
+    assert.equal(await Testimonial.count({ where: { viaje_id: creado.viajeId } }), 0);
 });
 
 test('un pedido ajeno, inexistente o con id no numérico no se encuentra', async () => {
@@ -117,7 +119,7 @@ test('no se puede publicar la reseña de un pedido ajeno ni siendo admin', async
 
 // Segundo pedido del mismo cliente para el mismo viaje
 const otroPedidoDelViaje = pedido => Pedido.create({
-    usuario_id: pedido.usuario_id, viaje_id: pedido.viaje_id, plazas: 2, precio_unitario: 800, total: 1600
+    usuario_id: pedido.usuario_id, salida_id: pedido.salida_id, plazas: 2, precio_unitario: 800, total: 1600
 });
 
 test('con dos pedidos del mismo viaje solo se publica una reseña', async () => {
@@ -129,7 +131,7 @@ test('con dos pedidos del mismo viaje solo se publica una reseña', async () => 
         publicarResena({ usuario: cliente, pedido: await pedidoDelCliente(cliente, segundo.id), ...valida, mensaje: 'Intento de segunda reseña del viaje.' }),
         { message: 'Ya has reseñado este viaje' }
     );
-    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viaje_id } }), 1);
+    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viajeId } }), 1);
 });
 
 test('dos envíos simultáneos desde pedidos distintos del mismo viaje: una sola reseña', async () => {
@@ -142,13 +144,13 @@ test('dos envíos simultáneos desde pedidos distintos del mismo viaje: una sola
     ]);
     assert.equal(resultados.filter(r => r.status === 'fulfilled').length, 1);
     assert.equal(resultados.find(r => r.status === 'rejected').reason.message, 'Ya has reseñado este viaje');
-    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viaje_id } }), 1);
+    assert.equal(await Testimonial.count({ where: { viaje_id: primero.viajeId } }), 1);
 });
 
 test('el mismo viaje lo pueden reseñar clientes distintos', async () => {
     const mio = await crearPedido();
-    const suyo = await Pedido.create({ usuario_id: otroCliente.id, viaje_id: mio.viaje_id, plazas: 1, precio_unitario: 800, total: 800 });
+    const suyo = await Pedido.create({ usuario_id: otroCliente.id, salida_id: mio.salida_id, plazas: 1, precio_unitario: 800, total: 800 });
     await publicarResena({ usuario: cliente, pedido: await pedidoDelCliente(cliente, mio.id), ...valida });
     await publicarResena({ usuario: otroCliente, pedido: await pedidoDelCliente(otroCliente, suyo.id), ...valida });
-    assert.equal(await Testimonial.count({ where: { viaje_id: mio.viaje_id } }), 2);
+    assert.equal(await Testimonial.count({ where: { viaje_id: mio.viajeId } }), 2);
 });

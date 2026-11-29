@@ -3,6 +3,9 @@ import { requiereAdmin } from '../middlewares/auth.js';
 import {
     listado, formularioNuevo, crear, formularioEditar, actualizar, eliminar
 } from '../controllers/adminViajesController.js';
+import {
+    listadoSalidas, formularioNuevaSalida, crearSalida, formularioEditarSalida, actualizarSalida, eliminarSalida
+} from '../controllers/adminSalidasController.js';
 import { listadoPedidos } from '../controllers/adminPedidosController.js';
 import { listadoResenas, eliminarResena } from '../controllers/adminResenasController.js';
 
@@ -22,6 +25,14 @@ router.post('/viajes/nuevo', crear);
 router.get('/viajes/:id/editar', formularioEditar);
 router.post('/viajes/:id/editar', actualizar);
 router.post('/viajes/:id/eliminar', eliminar);
+
+// Salidas (fechas) de cada viaje
+router.get('/viajes/:id/salidas', listadoSalidas);
+router.get('/viajes/:id/salidas/nueva', formularioNuevaSalida);
+router.post('/viajes/:id/salidas/nueva', crearSalida);
+router.get('/salidas/:id/editar', formularioEditarSalida);
+router.post('/salidas/:id/editar', actualizarSalida);
+router.post('/salidas/:id/eliminar', eliminarSalida);
 
 // Pedidos
 router.get('/pedidos', listadoPedidos);

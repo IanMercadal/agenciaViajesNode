@@ -17,18 +17,47 @@ export const DOMINIO_TEST = '@test.local';
 export const PREFIJO_SLUG_TEST = 'test-';
 
 export async function limpiarDatosDeTest(db) {
-    // Orden inverso a las claves ajenas: reseñas -> pedidos -> viajes y usuarios
+    // Orden inverso a las claves ajenas: reseñas -> pedidos -> salidas -> viajes y usuarios
     await db.query(`DELETE t FROM testimoniales t
         JOIN viajes v ON v.id = t.viaje_id
         LEFT JOIN usuarios u ON u.id = t.usuario_id
         WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%' OR u.email LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE p FROM pedidos p
-        JOIN viajes v ON v.id = p.viaje_id
+        JOIN salidas s ON s.id = p.salida_id
+        JOIN viajes v ON v.id = s.viaje_id
         JOIN usuarios u ON u.id = p.usuario_id
         WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%' OR u.email LIKE '%${DOMINIO_TEST}'`);
+    await db.query(`DELETE s FROM salidas s
+        JOIN viajes v ON v.id = s.viaje_id
+        WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%'`);
     await db.query(`DELETE FROM viajes WHERE slug LIKE '${PREFIJO_SLUG_TEST}%'`);
     await db.query(`DELETE FROM usuarios WHERE email LIKE '%${DOMINIO_TEST}'`);
 }
+
+// Viaje de prueba con una salida. Devuelve la salida, con su viaje en `.viaje`
+// y el slug del viaje en `.slug` (para las URL de la ficha).
+// El slug debe empezar por PREFIJO_SLUG_TEST para que se limpie al terminar.
+export async function crearSalidaDePrueba({
+    titulo, slug, precio = 1000, disponibles = 10,
+    fecha_ida = new Date('2035-03-01T09:00:00Z'), fecha_vuelta,
+    imagen = 'destinos_roma.jpg', descripcion = 'Viaje de prueba con una salida.'
+}) {
+    const { Viaje, Salida } = await import('../models/asociaciones.js');
+    const viaje = await Viaje.create({ titulo, slug, imagen, descripcion });
+    const salida = await Salida.create({
+        viaje_id: viaje.id,
+        fecha_ida,
+        fecha_vuelta: fecha_vuelta ?? new Date(new Date(fecha_ida).getTime() + 5 * 86_400_000),
+        precio,
+        disponibles
+    });
+    salida.viaje = viaje;
+    salida.slug = viaje.slug;
+    return salida;
+}
+
+// Fechas relativas a hoy para salidas de prueba (días; negativo = en el pasado)
+export const dentroDe = dias => new Date(Date.now() + dias * 86_400_000);
 
 // Agente de supertest con la cookie de sesión y el token CSRF de un formulario.
 // Uso: const { agente, token } = await agenteConCsrf(app);

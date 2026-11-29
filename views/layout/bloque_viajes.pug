@@ -1,8 +1,11 @@
 include iconos
 
+//- Cada viaje trae el resumen de sus salidas futuras (servicios/catalogo.js):
+//- la próxima salida, el precio "desde" y cuántas fechas hay
 .row.proximos-viajes
     each viaje in viajes
-        - const dias = duracionEnDias(viaje.fecha_ida, viaje.fecha_vuelta)
+        - const salida = viaje.proxima
+        - const dias = duracionEnDias(salida.fecha_ida, salida.fecha_vuelta)
         .col-md-6.col-lg-4.mb-4
             article.card.tarjeta-viaje
                 .tarjeta-viaje__imagen
@@ -10,20 +13,20 @@ include iconos
                     span.tarjeta-viaje__precio(title="Precio")
                         +iconoPrecio
                         span.sr-only Precio:
-                        | #{formatearPrecio(viaje.precio)}
+                        | desde #{formatearPrecio(viaje.desde)}
                 .card-body.d-flex.flex-column
                     h2.tarjeta-viaje__titulo= viaje.titulo
 
-                    //- Cada dato con su icono; el texto oculto lo describe para lectores de pantalla
+                    //- Datos de la próxima salida, cada uno con su icono; el texto oculto lo describe para lectores de pantalla
                     ul.tarjeta-viaje__datos
                         li(title="Inicio del viaje")
                             +iconoDespegue
                             span.sr-only Inicio del viaje:
-                            | #{formatearFecha(viaje.fecha_ida)}
+                            | #{formatearFecha(salida.fecha_ida)}
                         li(title="Fin del viaje")
                             +iconoAterrizaje
                             span.sr-only Fin del viaje:
-                            | #{formatearFecha(viaje.fecha_vuelta)}
+                            | #{formatearFecha(salida.fecha_vuelta)}
                         if dias
                             li(title="Duración")
                                 +iconoDuracion
@@ -32,8 +35,9 @@ include iconos
                         li(title="Plazas disponibles")
                             +iconoPlazas
                             span.sr-only Plazas disponibles:
-                            | #{textoPlazas(viaje.disponibles)}
+                            | #{textoPlazas(salida.disponibles)}
 
+                    p.tarjeta-viaje__fechas= viaje.numSalidas === 1 ? '1 fecha disponible' : `${viaje.numSalidas} fechas disponibles`
                     p= resumir(viaje.descripcion)
 
                     a.btn.btn-success.btn-block.mt-auto(href=`/viajes/${viaje.slug}`) Más información
