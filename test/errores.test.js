@@ -1,4 +1,4 @@
-import { agenteConCsrf } from './helpers.js';
+import { agenteConSesion } from './helpers.js';
 import { test, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -6,6 +6,7 @@ import app from '../app.js';
 import db from '../config/db.js';
 import { Viaje } from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
+import { Pedido } from '../models/Pedido.js';
 import { ConnectionError, DatabaseError, UniqueConstraintError } from 'sequelize';
 import { estadoHttpDelError } from '../utils/errores.js';
 
@@ -15,16 +16,11 @@ const silenciarLogs = t => {
     t.mock.method(console, 'warn', () => {});
 };
 
-// Envía un testimonio válido con sesión y token CSRF
+// Reserva válida con sesión de cliente y token CSRF (los tests simulan el fallo
+// al guardar el pedido, así que la transacción se deshace y la BD no cambia)
 const enviarFormulario = async () => {
-    const { agente, token } = await agenteConCsrf(app);
-    return agente.post('/testimoniales').type('form').send({ ...formularioValido, _csrf: token }).timeout(3000);
-};
-
-const formularioValido = {
-    nombre: 'Test',
-    correo: 'errores@test.local',
-    mensaje: 'Mensaje de prueba válido'
+    const { agente, token } = await agenteConSesion(app, 'cliente@agencia.test');
+    return agente.post('/viajes/viaje-a-londres/reservar').type('form').send({ plazas: '1', _csrf: token }).timeout(3000);
 };
 
 after(async () => {
@@ -60,22 +56,22 @@ test('un error en un controlador devuelve 500 en vez de dejar la petición colga
 
 test('un formulario de más de 10 kB se responde con 413', async (t) => {
     silenciarLogs(t);
-    const res = await request(app).post('/testimoniales').type('form')
-        .send({ ...formularioValido, mensaje: 'a'.repeat(20_000) }).timeout(3000);
+    const res = await request(app).post('/login').type('form')
+        .send({ email: 'a'.repeat(20_000), password: 'x' }).timeout(3000);
     assert.equal(res.status, 413);
     assert.match(res.text, /Solicitud no válida/);
 });
 
 test('un cuerpo JSON no provoca un error 500 (no hay API JSON): sin token CSRF -> 403', async (t) => {
     silenciarLogs(t);
-    const res = await request(app).post('/testimoniales')
+    const res = await request(app).post('/login')
         .set('Content-Type', 'application/json').send('{malformado').timeout(3000);
     assert.equal(res.status, 403);
 });
 
 test('un error de restricción única al guardar se responde con 400', async (t) => {
     silenciarLogs(t);
-    t.mock.method(Testimonial.prototype, 'save', async () => {
+    t.mock.method(Pedido, 'create', async () => {
         throw new UniqueConstraintError({ message: 'duplicado' });
     });
     const res = await enviarFormulario();
@@ -85,7 +81,7 @@ test('un error de restricción única al guardar se responde con 400', async (t)
 
 test('una restricción CHECK violada en MySQL se responde con 400', async (t) => {
     silenciarLogs(t);
-    t.mock.method(Testimonial.prototype, 'save', async () => {
+    t.mock.method(Pedido, 'create', async () => {
         const original = Object.assign(new Error('Check constraint violated'), { code: 'ER_CHECK_CONSTRAINT_VIOLATED' });
         throw new DatabaseError(original);
     });
@@ -114,9 +110,9 @@ for (const ruta of ['/', '/viajes', '/viajes/viaje-a-canada', '/testimoniales'])
     });
 }
 
-test('con la base de datos caída, enviar un testimonio responde 500', async (t) => {
+test('con la base de datos caída, enviar un formulario responde 500', async (t) => {
     silenciarLogs(t);
-    t.mock.method(Testimonial.prototype, 'save', async () => { throw new ConnectionError(new Error('BD caída')); });
+    t.mock.method(Pedido, 'create', async () => { throw new ConnectionError(new Error('BD caída')); });
     const res = await enviarFormulario();
     assert.equal(res.status, 500);
 });

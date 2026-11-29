@@ -1,4 +1,4 @@
-import { DOMINIO_TEST, limpiarDatosDeTest } from './helpers.js';
+import { limpiarDatosDeTest } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { ValidationError, UniqueConstraintError } from 'sequelize';
@@ -34,8 +34,9 @@ const viajeValido = () => ({
 });
 
 const testimonialValido = () => ({
+    viaje_id: 1,
     nombre: 'Ana',
-    correo: `ana${DOMINIO_TEST}`,
+    puntuacion: 5,
     mensaje: 'Un mensaje de prueba válido'
 });
 
@@ -76,8 +77,11 @@ test('un testimonio válido no tiene errores', async () => {
 const casosTestimonio = [
     ['nombre vacío', { nombre: '   ' }, /El nombre está vacío/],
     ['nombre de 61 caracteres', { nombre: 'x'.repeat(61) }, /El nombre debe tener entre 2 y 60/],
-    ['correo sin dominio', { correo: 'ana@' }, /El correo no es válido/],
-    ['correo de 255 caracteres', { correo: `${'a'.repeat(244)}${DOMINIO_TEST}` }, /El correo no es válido/],
+    ['puntuación 0', { puntuacion: 0 }, /La puntuación debe estar entre 1 y 5 estrellas/],
+    ['puntuación 6', { puntuacion: 6 }, /La puntuación debe estar entre 1 y 5 estrellas/],
+    ['puntuación decimal', { puntuacion: 4.5 }, /La puntuación debe estar entre 1 y 5 estrellas/],
+    ['puntuación no numérica', { puntuacion: 'cinco' }, /La puntuación debe estar entre 1 y 5 estrellas/],
+    ['sin viaje', { viaje_id: null }, /Campo obligatorio: el viaje/],
     ['mensaje corto', { mensaje: 'hola' }, /El mensaje debe tener entre 10 y 500/],
     ['mensaje de 501 caracteres', { mensaje: 'x'.repeat(501) }, /El mensaje debe tener entre 10 y 500/]
 ];
@@ -90,19 +94,18 @@ for (const [caso, cambio, mensaje] of casosTestimonio) {
 }
 
 test('testimonio: un campo ausente da un mensaje en español', async () => {
-    const mensajes = await errores(Testimonial.build({ nombre: 'Ana', mensaje: 'Mensaje de prueba' }));
-    assert.deepEqual(mensajes, ['Campo obligatorio: el correo']);
+    const mensajes = await errores(Testimonial.build({ viaje_id: 1, nombre: 'Ana', mensaje: 'Mensaje de prueba' }));
+    assert.deepEqual(mensajes, ['Campo obligatorio: la puntuación']);
 });
 
 test('cada campo inválido genera un único mensaje', async () => {
-    const mensajes = await errores(Testimonial.build({ nombre: '', correo: '', mensaje: '' }));
+    const mensajes = await errores(Testimonial.build({ viaje_id: 1, nombre: '', puntuacion: '', mensaje: '' }));
     assert.equal(mensajes.length, 3);
 });
 
-test('los setters recortan espacios y el correo pasa a minúsculas', () => {
-    const t = Testimonial.build({ nombre: '  Ana  ', correo: '  ANA@Test.Local ', mensaje: '  Mensaje de prueba  ' });
+test('los setters recortan espacios', () => {
+    const t = Testimonial.build({ nombre: '  Ana  ', mensaje: '  Mensaje de prueba  ' });
     assert.equal(t.nombre, 'Ana');
-    assert.equal(t.correo, 'ana@test.local');
     assert.equal(t.mensaje, 'Mensaje de prueba');
 });
 
@@ -114,8 +117,10 @@ test('el precio llega de la BD como número', async () => {
 });
 
 test('creado_en se rellena al crear un testimonio', async () => {
-    const t = await Testimonial.create({ ...testimonialValido(), correo: `fecha${DOMINIO_TEST}` });
+    const viaje = await Viaje.create({ ...viajeValido(), slug: 'test-viaje-con-resena' });
+    const t = await Testimonial.create({ ...testimonialValido(), viaje_id: viaje.id });
     assert.ok(t.creado_en instanceof Date);
+    assert.equal((await t.reload()).pedido_id, null);
 });
 
 test('un slug repetido lo rechaza la base de datos', async () => {

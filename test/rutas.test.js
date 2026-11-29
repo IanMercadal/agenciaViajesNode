@@ -1,4 +1,4 @@
-import { DOMINIO_TEST, limpiarDatosDeTest, agenteConCsrf } from './helpers.js';
+import { limpiarDatosDeTest, agenteConCsrf } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -29,17 +29,9 @@ test('GET /viajes/:slug muestra el viaje pedido', async () => {
     assert.match(res.text, /Viaje a Roma/);
 });
 
-test('POST /testimoniales válido guarda el testimonio y redirige', async () => {
-    const mensaje = `Testimonio de prueba ${Date.now()}`;
+test('el formulario público de testimoniales ya no existe: POST /testimoniales da 404', async () => {
     const { agente, token } = await agenteConCsrf(app);
-    const res = await agente
-        .post('/testimoniales')
-        .type('form')
-        .send({ nombre: 'Test', correo: `alguien${DOMINIO_TEST}`, mensaje, _csrf: token });
-
-    assert.equal(res.status, 302);
-    assert.equal(res.headers.location, '/testimoniales');
-
-    const listado = await request(app).get('/testimoniales');
-    assert.ok(listado.text.includes(mensaje), 'el testimonio aparece en el listado');
+    const res = await agente.post('/testimoniales').type('form')
+        .send({ nombre: 'Test', mensaje: 'Mensaje de prueba', _csrf: token });
+    assert.equal(res.status, 404);
 });

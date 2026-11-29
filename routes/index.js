@@ -4,9 +4,6 @@ import {
     paginaViajes, paginaTestimoniales, 
     paginaDetalleViaje
 } from '../controllers/paginasController.js'
-import { 
-    guardarTestimonial
-} from '../controllers/testimonialController.js'
 import {
     paginaRegistro, registrar, paginaLogin, login, logout, soloSinSesion
 } from '../controllers/authController.js';
@@ -21,8 +18,8 @@ router.get('/viajes', paginaViajes);
 router.get('/viajes/:slug', paginaDetalleViaje);
 router.post('/viajes/:slug/reservar', requiereCliente, reservarViaje);
 router.get('/mis-pedidos', requiereCliente, misPedidos);
+// Las reseñas se escriben desde "Mis pedidos" (solo quien ha reservado)
 router.get('/testimoniales', paginaTestimoniales);
-router.post('/testimoniales', guardarTestimonial);
 
 // Cuentas de usuario
 router.get('/registro', soloSinSesion, paginaRegistro);

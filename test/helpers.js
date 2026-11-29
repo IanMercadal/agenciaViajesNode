@@ -17,12 +17,16 @@ export const DOMINIO_TEST = '@test.local';
 export const PREFIJO_SLUG_TEST = 'test-';
 
 export async function limpiarDatosDeTest(db) {
-    // Primero los pedidos: impiden borrar los viajes y usuarios de prueba (RESTRICT)
+    // Orden inverso a las claves ajenas: reseñas -> pedidos -> viajes y usuarios
+    await db.query(`DELETE t FROM testimoniales t
+        JOIN viajes v ON v.id = t.viaje_id
+        LEFT JOIN pedidos p ON p.id = t.pedido_id
+        LEFT JOIN usuarios u ON u.id = p.usuario_id
+        WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%' OR u.email LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE p FROM pedidos p
         JOIN viajes v ON v.id = p.viaje_id
         JOIN usuarios u ON u.id = p.usuario_id
         WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%' OR u.email LIKE '%${DOMINIO_TEST}'`);
-    await db.query(`DELETE FROM testimoniales WHERE correo LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE FROM viajes WHERE slug LIKE '${PREFIJO_SLUG_TEST}%'`);
     await db.query(`DELETE FROM usuarios WHERE email LIKE '%${DOMINIO_TEST}'`);
 }
@@ -30,7 +34,7 @@ export async function limpiarDatosDeTest(db) {
 // Agente de supertest con la cookie de sesión y el token CSRF de un formulario.
 // Uso: const { agente, token } = await agenteConCsrf(app);
 //      await agente.post('/ruta').type('form').send({ ...datos, _csrf: token });
-export async function agenteConCsrf(app, rutaFormulario = '/testimoniales') {
+export async function agenteConCsrf(app, rutaFormulario = '/login') {
     const { default: request } = await import('supertest');
     const agente = request.agent(app);
     const res = await agente.get(rutaFormulario);

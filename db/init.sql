@@ -10,9 +10,9 @@ COLLATE utf8mb4_unicode_ci;
 USE agencia_viajes;
 
 -- 3. Borrar las tablas si existen: el script deja la BD en su estado inicial
---    (pedidos primero: tiene claves ajenas hacia viajes y usuarios)
-DROP TABLE IF EXISTS pedidos;
+--    (en orden inverso a sus claves ajenas: testimoniales -> pedidos -> viajes/usuarios)
 DROP TABLE IF EXISTS testimoniales;
+DROP TABLE IF EXISTS pedidos;
 DROP TABLE IF EXISTS viajes;
 DROP TABLE IF EXISTS usuarios;
 
@@ -33,17 +33,7 @@ CREATE TABLE viajes (
     CONSTRAINT ck_viajes_precio CHECK (precio >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 5. Crear tabla testimoniales
-CREATE TABLE testimoniales (
-    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    nombre     VARCHAR(60)  NOT NULL,
-    correo     VARCHAR(254) NOT NULL,
-    mensaje    VARCHAR(500) NOT NULL,
-    creado_en  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    KEY ix_testimoniales_creado_en (creado_en)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 6. Crear tabla usuarios (password_hash: scrypt$<sal>$<hash>, ver utils/password.js)
+-- 5. Crear tabla usuarios (password_hash: scrypt$<sal>$<hash>, ver utils/password.js)
 CREATE TABLE usuarios (
     id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nombre         VARCHAR(60)  NOT NULL,
@@ -54,7 +44,7 @@ CREATE TABLE usuarios (
     UNIQUE KEY ux_usuarios_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 7. Crear tabla pedidos (reservas). Precio y total se guardan en el momento de
+-- 6. Crear tabla pedidos (reservas). Precio y total se guardan en el momento de
 --    la compra; un viaje o usuario con pedidos no se puede borrar (RESTRICT).
 CREATE TABLE pedidos (
     id               INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
@@ -73,6 +63,24 @@ CREATE TABLE pedidos (
     CONSTRAINT ck_pedidos_total   CHECK (total = precio_unitario * plazas)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 7. Crear tabla testimoniales (reseñas). Las escritas por un cliente llevan su
+--    pedido (una por pedido); las de demostración no. Borrar un viaje borra sus reseñas.
+CREATE TABLE testimoniales (
+    id          INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
+    viaje_id    INT UNSIGNED     NOT NULL,
+    pedido_id   INT UNSIGNED     NULL,
+    nombre      VARCHAR(60)      NOT NULL,
+    puntuacion  TINYINT UNSIGNED NOT NULL,
+    mensaje     VARCHAR(500)     NOT NULL,
+    creado_en   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY ux_testimoniales_pedido (pedido_id),
+    KEY ix_testimoniales_viaje (viaje_id, creado_en),
+    KEY ix_testimoniales_creado_en (creado_en),
+    CONSTRAINT fk_testimoniales_viaje  FOREIGN KEY (viaje_id)  REFERENCES viajes(id)  ON DELETE CASCADE,
+    CONSTRAINT fk_testimoniales_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE RESTRICT,
+    CONSTRAINT ck_testimoniales_puntuacion CHECK (puntuacion BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Fechas relativas al día en que se ejecuta el script: los viajes siempre son futuros
 INSERT INTO viajes
     (titulo, precio, fecha_ida, fecha_vuelta, imagen, descripcion, disponibles, slug)
@@ -84,49 +92,57 @@ VALUES
 ('Viaje a Río de Janeiro', 31000, TIMESTAMP(CURDATE() + INTERVAL 140 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 148 DAY, '21:00:00'), 'destinos_rio.jpg', 'Descubre la energía y el encanto de Río de Janeiro, una ciudad donde las playas, la música y la naturaleza crean una combinación espectacular. Disfruta de Copacabana e Ipanema, contempla las vistas desde el Cristo Redentor y déjate llevar por el ritmo de la samba. Un destino lleno de color, alegría y paisajes inolvidables.', 20, 'viaje-a-rio'),
 ('Viaje a Roma', 37000, TIMESTAMP(CURDATE() + INTERVAL 170 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 177 DAY, '15:00:00'), 'destinos_roma.jpg', 'Viaja al corazón de la historia con Roma, una ciudad que enamora por su arte, arquitectura y tradición. Explora el Coliseo, la Fontana di Trevi, el Vaticano y sus encantadoras plazas. Pasea por sus calles llenas de historia, disfruta de una auténtica pizza italiana y déjate sorprender por la belleza de una ciudad donde cada rincón cuenta una historia.', 14, 'viaje-a-roma');
 
--- creado_en escalonado hacia atrás para tener un orden estable
-INSERT INTO testimoniales (nombre, correo, mensaje, creado_en) VALUES
--- ── Testimoniales de Canadá ──────────────────────────
-('Laura Gómez', 'laura.gomez@example.com', 'Canadá es pura naturaleza, los lagos son impresionantes. ¡Excelente viaje!', NOW() - INTERVAL 90 DAY),
-('Carlos Ruiz', 'carlos.ruiz@example.com', 'El tour por las Montañas Rocosas superó mis expectativas. Muy organizado.', NOW() - INTERVAL 87 DAY),
-('Ana Silva', 'ana.silva@example.com', 'Un destino perfecto para desconectar. Canadá me enamoró.', NOW() - INTERVAL 84 DAY),
-('Pedro Castro', 'pedro.castro@example.com', 'La atención fue de primera y los paisajes de Canadá son de otro mundo.', NOW() - INTERVAL 81 DAY),
-('Marta Díaz', 'marta.diaz@example.com', 'Increíble experiencia en Canadá, sin duda volveré a repetir con ustedes.', NOW() - INTERVAL 78 DAY),
+-- Reseñas de demostración: sin pedido, cada una de su viaje y con una puntuación
+-- aleatoria de 3 a 5 estrellas. creado_en escalonado para tener un orden estable.
+SET @canada = (SELECT id FROM viajes WHERE slug = 'viaje-a-canada');
+SET @grecia = (SELECT id FROM viajes WHERE slug = 'viaje-a-grecia');
+SET @londres = (SELECT id FROM viajes WHERE slug = 'viaje-a-londres');
+SET @paris = (SELECT id FROM viajes WHERE slug = 'viaje-a-paris');
+SET @rio = (SELECT id FROM viajes WHERE slug = 'viaje-a-rio');
+SET @roma = (SELECT id FROM viajes WHERE slug = 'viaje-a-roma');
 
--- ── Testimoniales de Grecia ──────────────────────────
-('Javier López', 'javier.lopez@example.com', 'Grecia es magia pura. La Acrópolis y las islas son un sueño hecho realidad.', NOW() - INTERVAL 75 DAY),
-('Elena Torres', 'elena.torres@example.com', 'El crucero por las islas griegas fue espectacular. Comida deliciosa.', NOW() - INTERVAL 72 DAY),
-('Diego Fernández', 'diego.fernandez@example.com', 'Viaje a Grecia muy bien organizado. Los atardeceres en Santorini son únicos.', NOW() - INTERVAL 69 DAY),
-('Sofía Ramírez', 'sofia.ramirez@example.com', 'Me encantó la historia de Atenas y la hospitalidad griega. 10/10.', NOW() - INTERVAL 66 DAY),
-('Luis Herrera', 'luis.herrera@example.com', 'Un viaje inolvidable. Grecia superó todas mis expectativas.', NOW() - INTERVAL 63 DAY),
+INSERT INTO testimoniales (viaje_id, nombre, puntuacion, mensaje, creado_en) VALUES
+-- ── Reseñas de Canadá ──────────────────────────
+(@canada, 'Laura Gómez', FLOOR(3 + RAND() * 3), 'Canadá es pura naturaleza, los lagos son impresionantes. ¡Excelente viaje!', NOW() - INTERVAL 90 DAY),
+(@canada, 'Carlos Ruiz', FLOOR(3 + RAND() * 3), 'El tour por las Montañas Rocosas superó mis expectativas. Muy organizado.', NOW() - INTERVAL 87 DAY),
+(@canada, 'Ana Silva', FLOOR(3 + RAND() * 3), 'Un destino perfecto para desconectar. Canadá me enamoró.', NOW() - INTERVAL 84 DAY),
+(@canada, 'Pedro Castro', FLOOR(3 + RAND() * 3), 'La atención fue de primera y los paisajes de Canadá son de otro mundo.', NOW() - INTERVAL 81 DAY),
+(@canada, 'Marta Díaz', FLOOR(3 + RAND() * 3), 'Increíble experiencia en Canadá, sin duda volveré a repetir con ustedes.', NOW() - INTERVAL 78 DAY),
 
--- ── Testimoniales de Londres ─────────────────────────
-('Carmen Vargas', 'carmen.vargas@example.com', 'Londres es fascinante. Ver el cambio de guardia fue lo mejor del viaje.', NOW() - INTERVAL 60 DAY),
-('Raúl Mendoza', 'raul.mendoza@example.com', 'Excelente organización. El paseo por el Támesis y el London Eye son imperdibles.', NOW() - INTERVAL 57 DAY),
-('Lucía Ortiz', 'lucia.ortiz@example.com', 'La ciudad tiene un encanto único. A pesar de la lluvia, Londres enamora.', NOW() - INTERVAL 54 DAY),
-('Andrés Peña', 'andres.pena@example.com', 'Muy buen viaje. Los museos de Londres son gratuitos y espectaculares.', NOW() - INTERVAL 51 DAY),
-('Isabel Navarro', 'isabel.navarro@example.com', 'Un viaje perfecto. La guía turística sabía muchísimo de la historia de Londres.', NOW() - INTERVAL 48 DAY),
+-- ── Reseñas de Grecia ──────────────────────────
+(@grecia, 'Javier López', FLOOR(3 + RAND() * 3), 'Grecia es magia pura. La Acrópolis y las islas son un sueño hecho realidad.', NOW() - INTERVAL 75 DAY),
+(@grecia, 'Elena Torres', FLOOR(3 + RAND() * 3), 'El crucero por las islas griegas fue espectacular. Comida deliciosa.', NOW() - INTERVAL 72 DAY),
+(@grecia, 'Diego Fernández', FLOOR(3 + RAND() * 3), 'Viaje a Grecia muy bien organizado. Los atardeceres en Santorini son únicos.', NOW() - INTERVAL 69 DAY),
+(@grecia, 'Sofía Ramírez', FLOOR(3 + RAND() * 3), 'Me encantó la historia de Atenas y la hospitalidad griega. 10/10.', NOW() - INTERVAL 66 DAY),
+(@grecia, 'Luis Herrera', FLOOR(3 + RAND() * 3), 'Un viaje inolvidable. Grecia superó todas mis expectativas.', NOW() - INTERVAL 63 DAY),
 
--- ── Testimoniales de París ───────────────────────────
-('Jorge Salinas', 'jorge.salinas@example.com', 'París es hermosa. Subir a la Torre Eiffel de noche es algo que nunca olvidaré.', NOW() - INTERVAL 45 DAY),
-('Valeria Ríos', 'valeria.rios@example.com', 'La ciudad del amor cumplió todas mis expectativas. Excelente servicio.', NOW() - INTERVAL 42 DAY),
-('Fernando Aguirre', 'fernando.aguirre@example.com', 'El museo del Louvre es enorme, necesitas días. París es increíble.', NOW() - INTERVAL 39 DAY),
-('Daniela Vega', 'daniela.vega@example.com', 'La gastronomía francesa es de otro nivel. Un viaje de lujo a buen precio.', NOW() - INTERVAL 36 DAY),
-('Manuel Solís', 'manuel.solis@example.com', 'Viaje a París impecable, desde el hotel hasta los tours guiados.', NOW() - INTERVAL 33 DAY),
+-- ── Reseñas de Londres ─────────────────────────
+(@londres, 'Carmen Vargas', FLOOR(3 + RAND() * 3), 'Londres es fascinante. Ver el cambio de guardia fue lo mejor del viaje.', NOW() - INTERVAL 60 DAY),
+(@londres, 'Raúl Mendoza', FLOOR(3 + RAND() * 3), 'Excelente organización. El paseo por el Támesis y el London Eye son imperdibles.', NOW() - INTERVAL 57 DAY),
+(@londres, 'Lucía Ortiz', FLOOR(3 + RAND() * 3), 'La ciudad tiene un encanto único. A pesar de la lluvia, Londres enamora.', NOW() - INTERVAL 54 DAY),
+(@londres, 'Andrés Peña', FLOOR(3 + RAND() * 3), 'Muy buen viaje. Los museos de Londres son gratuitos y espectaculares.', NOW() - INTERVAL 51 DAY),
+(@londres, 'Isabel Navarro', FLOOR(3 + RAND() * 3), 'Un viaje perfecto. La guía turística sabía muchísimo de la historia de Londres.', NOW() - INTERVAL 48 DAY),
 
--- ── Testimoniales de Río de Janeiro ──────────────────
-('Gabriela Castro', 'gabriela.castro@example.com', 'Río es energía pura. El Cristo Redentor y Copacabana son impresionantes.', NOW() - INTERVAL 30 DAY),
-('Emilio Delgado', 'emilio.delgado@example.com', 'La fiesta y la alegría de Río son contagiosas. Un viaje muy divertido.', NOW() - INTERVAL 27 DAY),
-('Mariana Espinoza', 'mariana.espinoza@example.com', 'Las playas de Río son hermosas. El tour por la favela fue muy cultural.', NOW() - INTERVAL 24 DAY),
-('Rodrigo Cuevas', 'rodrigo.cuevas@example.com', 'Excelente viaje a Río. La vista desde el Pan de Azúcar es inolvidable.', NOW() - INTERVAL 21 DAY),
-('Fernanda Rojas', 'fernanda.rojas@example.com', 'Brasil me robó el corazón. Río de Janeiro es un destino que hay que visitar.', NOW() - INTERVAL 18 DAY),
+-- ── Reseñas de París ───────────────────────────
+(@paris, 'Jorge Salinas', FLOOR(3 + RAND() * 3), 'París es hermosa. Subir a la Torre Eiffel de noche es algo que nunca olvidaré.', NOW() - INTERVAL 45 DAY),
+(@paris, 'Valeria Ríos', FLOOR(3 + RAND() * 3), 'La ciudad del amor cumplió todas mis expectativas. Excelente servicio.', NOW() - INTERVAL 42 DAY),
+(@paris, 'Fernando Aguirre', FLOOR(3 + RAND() * 3), 'El museo del Louvre es enorme, necesitas días. París es increíble.', NOW() - INTERVAL 39 DAY),
+(@paris, 'Daniela Vega', FLOOR(3 + RAND() * 3), 'La gastronomía francesa es de otro nivel. Un viaje de lujo a buen precio.', NOW() - INTERVAL 36 DAY),
+(@paris, 'Manuel Solís', FLOOR(3 + RAND() * 3), 'Viaje a París impecable, desde el hotel hasta los tours guiados.', NOW() - INTERVAL 33 DAY),
 
--- ── Testimoniales de Roma ────────────────────────────
-('Ignacio Prieto', 'ignacio.prieto@example.com', 'Roma es un museo al aire libre. El Coliseo me dejó sin palabras.', NOW() - INTERVAL 15 DAY),
-('Antonella Silva', 'antonella.silva@example.com', 'La gastronomía italiana en Roma fue espectacular. Repetiré sin duda.', NOW() - INTERVAL 12 DAY),
-('Bruno Morales', 'bruno.morales@example.com', 'El Vaticano y la Capilla Sixtina son imperdibles. Excelente viaje.', NOW() - INTERVAL 9 DAY),
-('Renata Luna', 'renata.luna@example.com', 'Roma enamora. Caminar por sus calles es retroceder en el tiempo.', NOW() - INTERVAL 6 DAY),
-('Cristóbal Ramos', 'cristobal.ramos@example.com', 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
+-- ── Reseñas de Río de Janeiro ──────────────────
+(@rio, 'Gabriela Castro', FLOOR(3 + RAND() * 3), 'Río es energía pura. El Cristo Redentor y Copacabana son impresionantes.', NOW() - INTERVAL 30 DAY),
+(@rio, 'Emilio Delgado', FLOOR(3 + RAND() * 3), 'La fiesta y la alegría de Río son contagiosas. Un viaje muy divertido.', NOW() - INTERVAL 27 DAY),
+(@rio, 'Mariana Espinoza', FLOOR(3 + RAND() * 3), 'Las playas de Río son hermosas. El tour por la favela fue muy cultural.', NOW() - INTERVAL 24 DAY),
+(@rio, 'Rodrigo Cuevas', FLOOR(3 + RAND() * 3), 'Excelente viaje a Río. La vista desde el Pan de Azúcar es inolvidable.', NOW() - INTERVAL 21 DAY),
+(@rio, 'Fernanda Rojas', FLOOR(3 + RAND() * 3), 'Brasil me robó el corazón. Río de Janeiro es un destino que hay que visitar.', NOW() - INTERVAL 18 DAY),
+
+-- ── Reseñas de Roma ────────────────────────────
+(@roma, 'Ignacio Prieto', FLOOR(3 + RAND() * 3), 'Roma es un museo al aire libre. El Coliseo me dejó sin palabras.', NOW() - INTERVAL 15 DAY),
+(@roma, 'Antonella Silva', FLOOR(3 + RAND() * 3), 'La gastronomía italiana en Roma fue espectacular. Repetiré sin duda.', NOW() - INTERVAL 12 DAY),
+(@roma, 'Bruno Morales', FLOOR(3 + RAND() * 3), 'El Vaticano y la Capilla Sixtina son imperdibles. Excelente viaje.', NOW() - INTERVAL 9 DAY),
+(@roma, 'Renata Luna', FLOOR(3 + RAND() * 3), 'Roma enamora. Caminar por sus calles es retroceder en el tiempo.', NOW() - INTERVAL 6 DAY),
+(@roma, 'Cristóbal Ramos', FLOOR(3 + RAND() * 3), 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
 
 -- Usuarios de demostración (sólo para uso local). Contraseña de ambos: demo1234
 INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES
