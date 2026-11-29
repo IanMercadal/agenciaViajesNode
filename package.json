@@ -19,13 +19,13 @@
     "start": "node index.js"
   },
   "dependencies": {
+    "dotenv": "^10.0.0",
     "express": "^4.22.3",
     "mysql2": "^2.3.3",
     "pug": "^3.0.4",
     "sequelize": "^7.0.0-alpha.4"
   },
   "devDependencies": {
-    "dotenv": "^10.0.0",
     "nodemon": "^2.0.22"
   }
 }

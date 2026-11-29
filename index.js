@@ -9,11 +9,15 @@ import db from './config/db.js';
 console.log('🔧 Cargando variables de entorno...');
 const envResult = dotenv.config({ path: "variables.env" });
 
-if (envResult.error) {
+if (envResult.error && envResult.error.code === 'ENOENT') {
+    // Sin archivo (p. ej. en Docker): se usan las variables del entorno del proceso
+    console.log('ℹ️  No existe variables.env, se usan las variables de entorno del sistema');
+} else if (envResult.error) {
     console.error('❌ Error al cargar variables.env:', envResult.error.message);
     process.exit(1);
+} else {
+    console.log('✅ Variables de entorno cargadas desde variables.env');
 }
-console.log('✅ Variables de entorno cargadas');
 console.log('   BD_NOMBRE:', process.env.BD_NOMBRE || '(no definida)');
 console.log('   BD_HOST  :', process.env.BD_HOST   || '(no definida)');
 console.log('   BD_PORT  :', process.env.BD_PORT   || '(no definida)');
