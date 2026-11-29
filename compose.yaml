@@ -1,0 +1,43 @@
+# Ejecución local: docker compose up --build  →  http://localhost:4000
+# Las credenciales de este archivo son de ejemplo y sólo se usan en local.
+
+services:
+  db:
+    image: mysql:8.4
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: agencia_viajes
+      MYSQL_USER: agencia
+      MYSQL_PASSWORD: agencia
+    volumes:
+      - db_data:/var/lib/mysql
+      # Sólo se ejecuta con el volumen vacío (reiniciar datos: docker compose down -v)
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "${DB_PORT_HOST:-3307}:3306"
+    healthcheck:
+      # Por TCP: durante la carga inicial MySQL no escucha en red, así no da "sano" antes de tiempo
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  app:
+    build: .
+    environment:
+      BD_NOMBRE: agencia_viajes
+      BD_USER: agencia
+      BD_PASS: agencia
+      BD_HOST: db
+      BD_PORT: 3306
+    ports:
+      - "${APP_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db_data:
