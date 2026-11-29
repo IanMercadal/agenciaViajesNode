@@ -7,6 +7,9 @@ import {
 import { 
     guardarTestimonial
 } from '../controllers/testimonialController.js'
+import {
+    paginaRegistro, registrar, paginaLogin, login, logout, soloSinSesion
+} from '../controllers/authController.js';
 
 const router = express.Router();
 
@@ -16,5 +19,12 @@ router.get('/viajes', paginaViajes);
 router.get('/viajes/:slug', paginaDetalleViaje);
 router.get('/testimoniales', paginaTestimoniales);
 router.post('/testimoniales', guardarTestimonial);
+
+// Cuentas de usuario
+router.get('/registro', soloSinSesion, paginaRegistro);
+router.post('/registro', soloSinSesion, registrar);
+router.get('/login', soloSinSesion, paginaLogin);
+router.post('/login', soloSinSesion, login);
+router.post('/logout', logout);
 
 export default router;

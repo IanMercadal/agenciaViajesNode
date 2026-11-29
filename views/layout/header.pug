@@ -10,3 +10,12 @@ header
                         a.nav-link(href="/nosotros") Nosotros 
                         a.nav-link(href="/viajes") Viajes
                         a.nav-link(href="/testimoniales") Testimoniales
+                        if usuario
+                            if usuario.rol === 'admin'
+                                a.nav-link(href="/admin") Panel
+                            span.nav-link.text-muted= usuario.nombre
+                            form.d-inline(action="/logout" method="POST")
+                                input(type="hidden" name="_csrf" value=csrfToken)
+                                button.btn.btn-link.nav-link(type="submit") Cerrar sesión
+                        else
+                            a.nav-link(href="/login") Iniciar sesión

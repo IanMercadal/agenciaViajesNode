@@ -1,0 +1,29 @@
+extends ./layout/index
+
+block contenido
+    main.container.mt-5.mb-5
+        h1.text-center= pagina
+
+        .row.justify-content-center.mt-4
+            .col-md-6
+                if errores
+                    each error in errores
+                        .alert.alert-danger.text-center= error.mensaje
+
+                form(action="/registro" method="POST")
+                    input(type="hidden" name="_csrf" value=csrfToken)
+                    .form-group
+                        label(for="nombre") Nombre
+                        input#nombre.form-control(type="text" name="nombre" value=nombre maxlength="60" autocomplete="name" required)
+                    .form-group
+                        label(for="email") Correo electrónico
+                        input#email.form-control(type="email" name="email" value=email maxlength="254" autocomplete="email" required)
+                    .form-group
+                        label(for="password") Contraseña
+                        input#password.form-control(type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required)
+                        small.form-text.text-muted Entre 8 y 72 caracteres.
+                    input.btn.btn-success.btn-block(type="submit" value="Crear cuenta")
+
+                p.text-center.mt-4
+                    | ¿Ya tienes cuenta?
+                    a(href="/login") Inicia sesión

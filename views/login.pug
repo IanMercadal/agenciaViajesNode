@@ -1,0 +1,25 @@
+extends ./layout/index
+
+block contenido
+    main.container.mt-5.mb-5
+        h1.text-center= pagina
+
+        .row.justify-content-center.mt-4
+            .col-md-6
+                if errores
+                    each error in errores
+                        .alert.alert-danger.text-center= error.mensaje
+
+                form(action="/login" method="POST")
+                    input(type="hidden" name="_csrf" value=csrfToken)
+                    .form-group
+                        label(for="email") Correo electrónico
+                        input#email.form-control(type="email" name="email" value=email maxlength="254" autocomplete="email" required)
+                    .form-group
+                        label(for="password") Contraseña
+                        input#password.form-control(type="password" name="password" maxlength="72" autocomplete="current-password" required)
+                    input.btn.btn-success.btn-block(type="submit" value="Iniciar sesión")
+
+                p.text-center.mt-4
+                    | ¿No tienes cuenta?
+                    a(href="/registro") Regístrate

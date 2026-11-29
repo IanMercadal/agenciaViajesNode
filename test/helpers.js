@@ -35,3 +35,15 @@ export async function agenteConCsrf(app, rutaFormulario = '/testimoniales') {
     }
     return { agente, token };
 }
+
+// Agente con sesión iniciada como el usuario indicado (y el token CSRF ya renovado)
+export async function agenteConSesion(app, email, password = 'demo1234') {
+    const { agente, token } = await agenteConCsrf(app, '/login');
+    const res = await agente.post('/login').type('form').send({ email, password, _csrf: token });
+    if (res.status !== 302) {
+        throw new Error(`No se pudo iniciar sesión como ${email} (estado ${res.status})`);
+    }
+    const pagina = await agente.get('/testimoniales');
+    const tokenNuevo = pagina.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+    return { agente, token: tokenNuevo };
+}
