@@ -1005,3 +1005,10 @@ header .nav .btn-cuenta--contorno:hover,
 .ficha-valoracion strong {
     color: #333;
 }
+
+/* Nota de plazas que el cliente ya tiene en el viaje (sobre el formulario de reserva) */
+.ficha-reserva__nota--previa {
+    margin: 0 0 .75rem;
+    color: #0E7F93;
+    font-weight: 600;
+}

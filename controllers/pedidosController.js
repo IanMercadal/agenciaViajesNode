@@ -19,7 +19,7 @@ export const reservarViaje = async (req, res, next) => {
         if (!(error instanceof ErrorReserva)) throw error;
 
         // Volver a la ficha con el motivo; si el viaje no existe -> 404
-        const datos = await datosDeFicha(slug);
+        const datos = await datosDeFicha(slug, req.usuario);
         if (!datos) return next();
         return res.render('viaje', { ...datos, errorReserva: error.message, plazasElegidas: plazas });
     }

@@ -3,7 +3,8 @@ import { Testimonial } from '../models/Testimoniales.js';
 import '../models/asociaciones.js';
 import { Op, fn, col } from 'sequelize';
 import { UMBRAL_POCAS_PLAZAS, haEmpezado } from '../utils/formato.js';
-import { PLAZAS_POR_PEDIDO } from '../models/Pedido.js';
+import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE } from '../models/Pedido.js';
+import { plazasDelCliente } from '../servicios/reservas.js';
 
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
@@ -93,8 +94,9 @@ const resenasDelViaje = async viajeId => {
 export const nombreImagenGrande = imagen => imagen.replace(/(\.\w+)$/, '_ln$1');
 
 // Datos de la ficha de un viaje (también los usa la reserva para volver a
-// mostrar la ficha con un error). null si el slug no existe.
-export const datosDeFicha = async slug => {
+// mostrar la ficha con un error). null si el slug no existe. Si la ve un
+// cliente, el máximo a reservar descuenta las plazas que ya tiene en el viaje.
+export const datosDeFicha = async (slug, usuario = null) => {
     // El viaje y hasta 3 destinos más para "Otros destinos", en paralelo
     const [viaje, otrosViajes] = await Promise.all([
         Viaje.findOne({ where: { slug } }),
@@ -107,7 +109,12 @@ export const datosDeFicha = async slug => {
 
     if (!viaje) return null;
 
-    const { valoracion, resenas } = await resenasDelViaje(viaje.id);
+    const esCliente = usuario?.rol === 'cliente';
+    const [{ valoracion, resenas }, yaReservadas] = await Promise.all([
+        resenasDelViaje(viaje.id),
+        esCliente ? plazasDelCliente(usuario.id, viaje.id) : 0
+    ]);
+    const puedeReservar = Math.max(PLAZAS_POR_CLIENTE - yaReservadas, 0);
 
     return {
         pagina: viaje.titulo, // título de la pestaña
@@ -115,7 +122,9 @@ export const datosDeFicha = async slug => {
         imagenGrande: nombreImagenGrande(viaje.imagen),
         pocasPlazas: viaje.disponibles <= UMBRAL_POCAS_PLAZAS,
         empezado: haEmpezado(viaje),
-        maxPlazas: Math.min(PLAZAS_POR_PEDIDO.max, viaje.disponibles),
+        maxPlazas: Math.min(PLAZAS_POR_PEDIDO.max, puedeReservar, viaje.disponibles),
+        plazasDelCliente: yaReservadas,
+        limiteAlcanzado: esCliente && puedeReservar === 0,
         valoracion,
         resenas,
         otrosViajes
@@ -124,7 +133,7 @@ export const datosDeFicha = async slug => {
 
 // Muestra viaje por su slug
 const paginaDetalleViaje = async (req, res, next) => {
-    const datos = await datosDeFicha(req.params.slug);
+    const datos = await datosDeFicha(req.params.slug, req.usuario);
 
     // Slug inexistente -> 404
     if (!datos) {

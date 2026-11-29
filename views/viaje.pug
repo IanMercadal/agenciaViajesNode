@@ -68,10 +68,19 @@ block contenido
                                 a.btn.btn-success.btn-block(href="/login") Inicia sesión para reservar
                             else if usuario.rol !== 'cliente'
                                 p.ficha-resumen__aviso Las reservas las hacen los clientes desde su cuenta
+                            else if limiteAlcanzado
+                                //- Máximo de plazas por cliente en este viaje ya reservado
+                                p.ficha-resumen__aviso
+                                    | Ya has reservado el máximo de #{textoPlazas(plazasDelCliente)} en este viaje.
+                                    |
+                                    a(href="/mis-pedidos") Ver mis pedidos
                             else
                                 - const elegidas = Math.min(Math.max(Number.parseInt(plazasElegidas, 10) || 1, 1), maxPlazas)
                                 if errorReserva
                                     .alert.alert-danger.text-center= errorReserva
+                                if plazasDelCliente
+                                    p.ficha-reserva__nota.ficha-reserva__nota--previa
+                                        | Ya tienes #{textoPlazas(plazasDelCliente)} en este viaje: puedes reservar #{textoPlazas(maxPlazas)} más.
                                 form.ficha-reserva(action=`/viajes/${viaje.slug}/reservar` method="POST")
                                     input(type="hidden" name="_csrf" value=csrfToken)
                                     label(for="plazas") Número de plazas
