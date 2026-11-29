@@ -28,14 +28,14 @@ test('inicio tiene las tres secciones con su antetítulo, título y enlace', asy
 test('el slider y el bloque de descuento no cambian', async () => {
     const html = (await request(app).get('/')).text;
     assert.ok(html.includes('<div class="slider"><h1>Río de Janeiro</h1><em>aventura</em></div>'));
-    assert.match(texto(html), /<div class="descuento"><div class="container"><div class="row"><div class="col-md-6"><div class="contenido"><h3>5% de Descuento<\/h3><p class="titulo">Viaje a Canadá<\/p><p class="fecha">[^<]+<\/p><p class="precio">36\.100 €<\/p><\/div><\/div><\/div><\/div><\/div>/);
+    assert.match(texto(html), /<div class="descuento"><div class="container"><div class="row"><div class="col-md-6"><div class="contenido"><h3>5% de Descuento<\/h3><p class="titulo">Viaje a Canadá<\/p><p class="fecha">[^<]+<\/p><p class="precio">2280 €<\/p><\/div><\/div><\/div><\/div><\/div>/);
 });
 
 test('cada tarjeta de viaje muestra precio, fechas, duración y plazas con su icono', async () => {
     const html = texto((await request(app).get('/viajes')).text);
     const tarjeta = html.match(/<article class="card tarjeta-viaje">([\s\S]*?)<\/article>/)[1];
 
-    assert.match(tarjeta, /<span class="tarjeta-viaje__precio" title="Precio"><svg class="icono"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Precio:<\/span>38\.000 €<\/span>/);
+    assert.match(tarjeta, /<span class="tarjeta-viaje__precio" title="Precio"><svg class="icono"[^>]*>[\s\S]*?<\/svg><span class="sr-only">Precio:<\/span>2400 €<\/span>/);
     for (const [titulo, icono] of [['Inicio del viaje', 'icono'], ['Fin del viaje', 'icono'], ['Duración', 'icono'], ['Plazas disponibles', 'icono']]) {
         assert.match(tarjeta, new RegExp(`<li title="${titulo}"><svg class="${icono}"[^>]*aria-hidden="true">`), titulo);
         assert.match(tarjeta, new RegExp(`<span class="sr-only">${titulo}:</span>`), titulo);

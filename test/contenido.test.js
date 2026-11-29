@@ -27,7 +27,7 @@ test('los tres iconos de Nosotros tienen títulos distintos', async () => {
 test('la oferta de inicio usa el próximo viaje con un 5 % de descuento', async () => {
     const res = await request(app).get('/');
     assert.match(res.text, /<p class="titulo">Viaje a Canadá<\/p>/);
-    // 38.000 € - 5 % = 36.100 €
-    assert.ok(texto(res.text).includes('<p class="precio">36.100 €</p>'));
+    // 2400 € - 5 % = 2280 €
+    assert.ok(texto(res.text).includes('<p class="precio">2280 €</p>'));
     assert.ok(!res.text.includes('2022'));
 });

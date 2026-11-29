@@ -112,7 +112,7 @@ test('los setters recortan espacios', () => {
 test('el precio llega de la BD como número', async () => {
     const viaje = await Viaje.findOne({ where: { slug: 'viaje-a-canada' } });
     assert.equal(typeof viaje.precio, 'number');
-    assert.equal(viaje.precio, 38000);
+    assert.equal(viaje.precio, 2400);
     assert.equal(typeof viaje.disponibles, 'number');
 });
 

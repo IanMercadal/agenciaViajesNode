@@ -20,7 +20,7 @@ test('el admin ve todos los pedidos con cliente, viaje, plazas y total', async (
     assert.equal(res.status, 200);
     const html = texto(res.text);
     assert.match(html, /Cliente Demo<br><small class="text-muted">cliente@agencia\.test<\/small>/);
-    assert.match(html, /<a href="\/viajes\/viaje-a-canada">Viaje a Canadá<\/a><\/td><td class="text-right">2<\/td><td class="text-right text-nowrap">76\.000 €<\/td>/);
+    assert.match(html, /<a href="\/viajes\/viaje-a-canada">Viaje a Canadá<\/a><\/td><td class="text-right">2<\/td><td class="text-right text-nowrap">4800 €<\/td>/);
     assert.match(html, /<a href="\/viajes\/viaje-a-roma">Viaje a Roma<\/a>/);
 });
 

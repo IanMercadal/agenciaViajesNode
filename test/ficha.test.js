@@ -37,7 +37,7 @@ test('la ficha tiene ruta de navegación con la página actual marcada', async (
 test('el resumen muestra precio, inicio, fin, duración y plazas', async () => {
     const html = await ficha('viaje-a-canada');
     assert.match(html, /<span class="seccion__antetitulo">tu próximo destino<\/span><h1 class="seccion__titulo">Viaje a Canadá<\/h1>/);
-    assert.match(html, /<div class="ficha-resumen__precio"><strong>38\.000 €<\/strong><span>por persona · todo incluido<\/span><\/div>/);
+    assert.match(html, /<div class="ficha-resumen__precio"><strong>2400 €<\/strong><span>por persona · todo incluido<\/span><\/div>/);
     for (const [etiqueta, valor] of [['Duración', '11 días'], ['Plazas', '12 plazas']]) {
         assert.match(html, new RegExp(`<small>${etiqueta}</small>${valor}</span>`), etiqueta);
     }

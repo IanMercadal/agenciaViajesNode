@@ -49,8 +49,8 @@ test('los pedidos de ejemplo pertenecen al cliente de demostración', async () =
     });
     const deEjemplo = pedidos.filter(p => !p.viaje.slug.startsWith(PREFIJO_SLUG_TEST));
     assert.deepEqual(deEjemplo.map(p => [p.usuario.email, p.viaje.slug, p.plazas, p.total]), [
-        ['cliente@agencia.test', 'viaje-a-canada', 2, 76000],
-        ['cliente@agencia.test', 'viaje-a-roma', 1, 37000]
+        ['cliente@agencia.test', 'viaje-a-canada', 2, 4800],
+        ['cliente@agencia.test', 'viaje-a-roma', 1, 2150]
     ]);
 });
 

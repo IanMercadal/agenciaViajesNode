@@ -163,5 +163,5 @@ test('el panel de pedidos muestra el estado de cada pedido', async () => {
     const fila = html.slice(html.lastIndexOf('<tr', html.indexOf(`href="/viajes/${viaje.slug}"`)));
     assert.match(fila, /^<tr class="fila-cancelada">/);
     assert.match(fila, /<span class="tarjeta-pedido__estado">Cancelado el /);
-    assert.match(html, /<a href="\/viajes\/viaje-a-roma">Viaje a Roma<\/a><\/td><td class="text-right">1<\/td><td class="text-right text-nowrap">37\.000 €<\/td><td class="text-nowrap">Confirmado<\/td>/);
+    assert.match(html, /<a href="\/viajes\/viaje-a-roma">Viaje a Roma<\/a><\/td><td class="text-right">1<\/td><td class="text-right text-nowrap">2150 €<\/td><td class="text-nowrap">Confirmado<\/td>/);
 });

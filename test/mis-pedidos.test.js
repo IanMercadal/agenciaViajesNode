@@ -20,9 +20,9 @@ test('el cliente de demostración ve sus pedidos, el más reciente primero', asy
     const html = texto(res.text);
     const slugs = titulos(html).filter(s => !s.startsWith('test-'));
     assert.deepEqual(slugs, ['viaje-a-roma', 'viaje-a-canada']);
-    assert.match(html, /<strong>76\.000 €<\/strong>/);
+    assert.match(html, /<strong>4800 €<\/strong>/);
     assert.match(html, /<span class="sr-only">Plazas reservadas:<\/span>2 plazas/);
-    assert.match(html, /38\.000 € \/ persona/);
+    assert.match(html, /2400 € \/ persona/);
 });
 
 test('tras reservar se muestra el aviso de confirmación', async () => {

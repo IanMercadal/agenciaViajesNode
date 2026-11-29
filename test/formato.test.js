@@ -32,7 +32,7 @@ test('las vistas de viajes ya no muestran fechas en crudo', async () => {
 
 test('la ficha muestra el precio en euros', async () => {
     const res = await request(app).get('/viajes/viaje-a-canada');
-    assert.ok(texto(res.text).includes('38.000 €'));
+    assert.ok(texto(res.text).includes('2400 €'));
     assert.ok(!res.text.includes('Dolares'));
 });
 
