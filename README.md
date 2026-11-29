@@ -19,6 +19,7 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 | Base de datos | MySQL, Sequelize (ORM) |
 | Frontend | PUG, CSS |
 | Configuración | Dotenv |
+| Contenedores | Docker, Docker Compose |
 | Desarrollo | Nodemon |
 
 ## 🏗️ Arquitectura
@@ -29,50 +30,73 @@ El proyecto sigue el patrón **MVC**:
 - **Vistas:** plantillas PUG.
 - **Controladores:** lógica de cada ruta.
 
-## 📋 Requisitos previos
+## 🐳 Ejecución con Docker (recomendado)
 
-- [Node.js](https://nodejs.org/) 16 o superior
+Sólo necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/). No hace falta instalar Node.js ni MySQL ni crear archivos de configuración.
+
+```bash
+git clone https://github.com/IanMercadal/agenciaViajesNode.git
+cd agenciaViajesNode
+docker compose up --build
+```
+
+La aplicación estará disponible en `http://localhost:4000`. La base de datos se crea automáticamente con viajes (con fechas siempre futuras) y testimoniales de ejemplo.
+
+| Acción | Comando |
+|--------|---------|
+| Arrancar en segundo plano | `docker compose up -d` |
+| Ver los logs de la aplicación | `docker compose logs -f app` |
+| Parar | `docker compose down` |
+| Reiniciar los datos de ejemplo | `docker compose down -v` y volver a arrancar |
+
+Puertos por defecto: aplicación en `4000` y MySQL en `3307` (para no chocar con un MySQL local en el 3306). Se pueden cambiar con variables de entorno:
+
+```bash
+APP_PORT=8080 DB_PORT_HOST=3308 docker compose up --build
+```
+
+> ℹ️ Las credenciales de `compose.yaml` son de ejemplo y sólo se usan en local.
+
+## 🚀 Instalación manual (sin Docker)
+
+### Requisitos previos
+
+- [Node.js](https://nodejs.org/) (probado con la versión 24) y npm
 - [MySQL](https://www.mysql.com/) 8 o superior
-- npm
-
-## 🚀 Instalación y ejecución en local
 
 ### 1. Clonar e instalar dependencias
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
+git clone https://github.com/IanMercadal/agenciaViajesNode.git
 cd agenciaViajesNode
 npm install
 ```
 
 ### 2. Preparar la base de datos
 
-Crea la base de datos desde tu cliente MySQL:
-
-```sql
-CREATE DATABASE agencia_viajes CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Después importa los scripts SQL incluidos en el proyecto (tablas de **viajes** y **testimoniales**):
+El script `db/init.sql` crea la base de datos `agencia_viajes`, las tablas de **viajes** y **testimoniales** y los datos de ejemplo:
 
 ```bash
-mysql -u <usuario> -p agencia_viajes < <ruta/al/script_viajes.sql>
-mysql -u <usuario> -p agencia_viajes < <ruta/al/script_testimoniales.sql>
+mysql -u <usuario> -p < db/init.sql
 ```
 
 ### 3. Configurar las variables de entorno
 
-Crea un archivo `.env` en la raíz del proyecto:
+Copia el archivo de ejemplo y ajusta tus credenciales:
 
-```env
-DB_NOMBRE=agencia_viajes
-DB_USER=tu_usuario
-DB_PASS=tu_contraseña
-DB_HOST=localhost
-DB_PORT=3306
+```bash
+cp variables.env.example variables.env
 ```
 
-> ⚠️ No subas el archivo `.env` al repositorio. Comprueba que está en tu `.gitignore`.
+```env
+BD_NOMBRE=agencia_viajes
+BD_USER=root
+BD_PASS=
+BD_HOST=localhost
+BD_PORT=3306
+```
+
+> ⚠️ `variables.env` está en el `.gitignore`: no lo subas al repositorio. Si el archivo no existe, la aplicación usa las variables de entorno del sistema.
 
 ### 4. Arrancar la aplicación
 
@@ -84,19 +108,23 @@ npm run dev
 npm start
 ```
 
-La aplicación estará disponible en `http://localhost:3000`.
+La aplicación estará disponible en `http://localhost:4000` (configurable con la variable `PORT`).
 
 ## 📁 Estructura del proyecto
 
 ```text
 agenciaViajesNode/
-├── config/         # Conexión a la base de datos
-├── controllers/    # Lógica de las rutas
-├── models/         # Modelos de Sequelize
-├── routes/         # Definición de rutas
-├── views/          # Plantillas PUG
-├── public/         # CSS, imágenes y archivos estáticos
-└── index.js        # Punto de entrada
+├── config/               # Conexión a la base de datos
+├── controllers/          # Lógica de las rutas
+├── db/init.sql           # Esquema y datos de ejemplo
+├── models/               # Modelos de Sequelize
+├── routes/               # Definición de rutas
+├── views/                # Plantillas PUG
+├── public/               # CSS, imágenes y archivos estáticos
+├── Dockerfile            # Imagen de la aplicación
+├── compose.yaml          # Aplicación + MySQL para ejecución local
+├── variables.env.example # Plantilla de configuración
+└── index.js              # Punto de entrada
 ```
 
 ## 🔮 Posibles mejoras
@@ -104,7 +132,6 @@ agenciaViajesNode/
 - Validación de formularios en servidor.
 - Panel de administración para gestionar viajes.
 - Tests automatizados.
-- Despliegue con Docker.
 
 ## 👤 Autor
 
