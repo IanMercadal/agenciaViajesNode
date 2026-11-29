@@ -1,29 +1,63 @@
-import Sequelize from 'sequelize';
+import { DataTypes } from 'sequelize';
 import db from '../config/db.js';
+import {
+    reglas, texto, formato, enteroNoNegativo, precio, fecha, recortar,
+    FORMATO_SLUG, FORMATO_IMAGEN
+} from './validaciones.js';
 
+// Las mismas normas existen como restricciones en db/init.sql (última barrera)
 export const Viaje = db.define('viajes', {
     titulo: {
-        type: Sequelize.STRING
+        type: DataTypes.STRING(120),
+        allowNull: false,
+        set: recortar('titulo'),
+        validate: reglas('El título', texto('El título', 3, 120))
     },
     precio: {
-        type: Sequelize.STRING
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: false,
+        validate: reglas('El precio', precio('El precio'))
     },
     fecha_ida: {
-        type: Sequelize.DATE
+        type: DataTypes.DATE,
+        allowNull: false,
+        validate: reglas('La fecha de ida', fecha('La fecha de ida'))
     },
     fecha_vuelta: {
-        type: Sequelize.DATE
+        type: DataTypes.DATE,
+        allowNull: false,
+        validate: reglas('La fecha de vuelta', fecha('La fecha de vuelta'))
     },
     imagen: {
-        type: Sequelize.STRING
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        validate: reglas('El nombre de la imagen', formato('El nombre de la imagen', FORMATO_IMAGEN))
     },
     descripcion: {
-        type: Sequelize.STRING
+        type: DataTypes.TEXT,
+        allowNull: false,
+        set: recortar('descripcion'),
+        validate: reglas('La descripción', texto('La descripción', 10, 2000))
     },
     disponibles: {
-        type: Sequelize.STRING
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        defaultValue: 0,
+        validate: reglas('Las plazas disponibles', enteroNoNegativo('Las plazas disponibles'))
     },
     slug: {
-        type: Sequelize.STRING
-    },
-})
+        type: DataTypes.STRING(120),
+        allowNull: false,
+        unique: true,
+        validate: reglas('El slug', formato('El slug', FORMATO_SLUG, 120))
+    }
+}, {
+    validate: {
+        fechasCoherentes() {
+            if (this.fecha_ida && this.fecha_vuelta &&
+                new Date(this.fecha_vuelta) <= new Date(this.fecha_ida)) {
+                throw new Error('La fecha de vuelta debe ser posterior a la de ida');
+            }
+        }
+    }
+});

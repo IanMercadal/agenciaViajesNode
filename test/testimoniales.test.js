@@ -34,12 +34,30 @@ test('POST con correo inválido muestra el error y conserva lo escrito', async (
     assert.match(res.text, /value="no-es-un-correo"/);
 });
 
-test('POST con mensaje de 300 caracteres se rechaza sin llegar a la BD', async (t) => {
-    const crear = t.mock.method(Testimonial, 'create');
-    const res = await enviar({ ...valido, mensaje: 'a'.repeat(300) });
+test('POST con mensaje de 501 caracteres se rechaza sin llegar a la BD', async () => {
+    const correo = `largo${DOMINIO_TEST}`;
+    const res = await enviar({ ...valido, correo, mensaje: 'a'.repeat(501) });
     assert.equal(res.status, 200);
-    assert.match(res.text, /El mensaje debe tener entre 10 y 255 caracteres/);
-    assert.equal(crear.mock.callCount(), 0);
+    assert.match(res.text, /El mensaje debe tener entre 10 y 500 caracteres/);
+    assert.equal(await Testimonial.count({ where: { correo } }), 0);
+});
+
+test('POST con mensaje de 500 caracteres se acepta', async () => {
+    const res = await enviar({ ...valido, correo: `max${DOMINIO_TEST}`, mensaje: 'a'.repeat(500) });
+    assert.equal(res.status, 302);
+});
+
+test('POST con campos enviados como array no provoca una excepción', async () => {
+    const res = await request(app).post('/testimoniales').type('form')
+        .send('nombre[]=a&nombre[]=b&correo=x&mensaje=y').timeout(3000);
+    assert.equal(res.status, 200);
+    assert.ok(contarErrores(res.text) >= 1);
+});
+
+test('el correo se guarda en minúsculas', async () => {
+    const res = await enviar({ ...valido, correo: `MAYUS${DOMINIO_TEST.toUpperCase()}` });
+    assert.equal(res.status, 302);
+    assert.equal(await Testimonial.count({ where: { correo: `mayus${DOMINIO_TEST}` } }), 1);
 });
 
 test('POST con nombre demasiado corto se rechaza', async () => {

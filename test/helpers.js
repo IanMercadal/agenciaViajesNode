@@ -12,6 +12,10 @@ process.env.BD_PORT ??= '3307';
 // Dominio de los correos creados por los tests, para poder limpiarlos
 export const DOMINIO_TEST = '@test.local';
 
+// Prefijo de los slugs de viajes creados por los tests
+export const PREFIJO_SLUG_TEST = 'test-';
+
 export async function limpiarDatosDeTest(db) {
     await db.query(`DELETE FROM testimoniales WHERE correo LIKE '%${DOMINIO_TEST}'`);
+    await db.query(`DELETE FROM viajes WHERE slug LIKE '${PREFIJO_SLUG_TEST}%'`);
 }
