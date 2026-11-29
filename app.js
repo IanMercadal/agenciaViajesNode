@@ -1,5 +1,6 @@
 import express from 'express';
 import router from './routes/index.js';
+import { formatearFecha, formatearPrecio } from './utils/formato.js';
 
 // Configuración de la aplicación Express (sin arrancar el servidor)
 const app = express();
@@ -7,11 +8,13 @@ const app = express();
 app.set('view engine', 'pug');
 app.set('views', './views');
 
-// Middleware: año actual y nombre del sitio
+// Middleware: año actual, nombre del sitio y helpers de formato para las vistas
 app.use((req, res, next) => {
     const year = new Date();
     res.locals.actualYear = year.getFullYear();
     res.locals.nombresitio = "Agencia de Viajes";
+    res.locals.formatearFecha = formatearFecha;
+    res.locals.formatearPrecio = formatearPrecio;
     next();
 });
 
