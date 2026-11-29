@@ -1,6 +1,5 @@
-import express from "express";
 import dotenv from 'dotenv';
-import router from './routes/index.js';
+import app from './app.js';
 import db from './config/db.js';
 
 // ─────────────────────────────────────────────
@@ -42,13 +41,7 @@ if (!process.env.BD_PASS) {
 }
 
 // ─────────────────────────────────────────────
-// 3. Crear la app de Express
-// ─────────────────────────────────────────────
-console.log('🚀 Inicializando Express...');
-const app = express();
-
-// ─────────────────────────────────────────────
-// 4. Conectar la base de datos con logging detallado
+// 3. Conectar la base de datos con logging detallado
 // ─────────────────────────────────────────────
 console.log('🔌 Conectando a la base de datos...');
 db.authenticate()
@@ -69,50 +62,7 @@ db.authenticate()
     });
 
 // ─────────────────────────────────────────────
-// 5. Configuración de Express
-// ─────────────────────────────────────────────
-app.set('view engine', 'pug');
-app.set('views', './views');
-
-// Middleware: año actual y nombre del sitio
-app.use((req, res, next) => {
-    const year = new Date();
-    res.locals.actualYear = year.getFullYear();
-    res.locals.nombresitio = "Agencia de Viajes";
-    next();
-});
-
-// Body parser para leer formularios
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-
-// Carpeta pública
-app.use(express.static('./public'));
-
-// ─────────────────────────────────────────────
-// 6. Routers
-// ─────────────────────────────────────────────
-console.log('🛣️  Cargando rutas...');
-app.use('/', router);
-
-// ─────────────────────────────────────────────
-// 7. Middleware de errores (SIEMPRE al final)
-// ─────────────────────────────────────────────
-app.use((err, req, res, next) => {
-    console.error('❌ Error en una ruta:');
-    console.error('   URL    :', req.originalUrl);
-    console.error('   Mensaje:', err.message);
-    console.error('   Stack  :', err.stack);
-    res.status(500).send('Error interno del servidor');
-});
-
-// Ruta 404
-app.use((req, res) => {
-    res.status(404).send(`Ruta no encontrada: ${req.originalUrl}`);
-});
-
-// ─────────────────────────────────────────────
-// 8. Arrancar el servidor
+// 4. Arrancar el servidor (configuración en app.js)
 // ─────────────────────────────────────────────
 const host = process.env.HOST || '0.0.0.0';
 const port = process.env.PORT || 4000;
@@ -124,7 +74,7 @@ const server = app.listen(port, host, () => {
 });
 
 // ─────────────────────────────────────────────
-// 9. Manejo de errores globales
+// 5. Manejo de errores globales
 // ─────────────────────────────────────────────
 server.on('error', (error) => {
     if (error.code === 'EADDRINUSE') {
