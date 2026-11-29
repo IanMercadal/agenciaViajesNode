@@ -1,0 +1,78 @@
+import { limpiarDatosDeTest, PREFIJO_SLUG_TEST } from './helpers.js';
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { ValidationError, ForeignKeyConstraintError, DatabaseError } from 'sequelize';
+import db from '../config/db.js';
+import { Viaje, Usuario, Pedido } from '../models/asociaciones.js';
+import { haEmpezado } from '../utils/formato.js';
+
+after(async () => {
+    await limpiarDatosDeTest(db);
+    await db.close();
+});
+
+const errores = async instancia => {
+    try {
+        await instancia.validate();
+        return [];
+    } catch (error) {
+        assert.ok(error instanceof ValidationError);
+        return error.errors.map(e => e.message);
+    }
+};
+
+const pedidoValido = () => ({ usuario_id: 1, viaje_id: 1, plazas: 2, precio_unitario: 1000.5, total: 2001 });
+
+test('un pedido válido no tiene errores', async () => {
+    assert.deepEqual(await errores(Pedido.build(pedidoValido())), []);
+});
+
+test('el modelo rechaza plazas fuera de 1 a 10 y totales incoherentes', async () => {
+    const casos = [
+        [{ plazas: 0, total: 0 }, /plazas debe estar entre 1 y 10/],
+        [{ plazas: 11, total: 11005.5 }, /plazas debe estar entre 1 y 10/],
+        [{ plazas: 1.5, total: 1500.75 }, /plazas debe estar entre 1 y 10/],
+        [{ total: 2000 }, /El total no coincide/],
+        [{ precio_unitario: -1, total: -2 }, /El precio debe ser un importe/],
+        [{ viaje_id: null }, /Campo obligatorio: el viaje/]
+    ];
+    for (const [cambio, esperado] of casos) {
+        const mensajes = await errores(Pedido.build({ ...pedidoValido(), ...cambio }));
+        assert.ok(mensajes.some(m => esperado.test(m)), `${JSON.stringify(cambio)} -> ${mensajes.join(' | ')}`);
+    }
+});
+
+test('los pedidos de ejemplo pertenecen al cliente de demostración', async () => {
+    const pedidos = await Pedido.findAll({
+        include: [{ model: Viaje, as: 'viaje' }, { model: Usuario, as: 'usuario' }],
+        order: [['creado_en', 'ASC']]
+    });
+    const deEjemplo = pedidos.filter(p => !p.viaje.slug.startsWith(PREFIJO_SLUG_TEST));
+    assert.deepEqual(deEjemplo.map(p => [p.usuario.email, p.viaje.slug, p.plazas, p.total]), [
+        ['cliente@agencia.test', 'viaje-a-canada', 2, 76000],
+        ['cliente@agencia.test', 'viaje-a-roma', 1, 37000]
+    ]);
+});
+
+test('la base de datos rechaza pedidos incoherentes aunque se salten el modelo', async () => {
+    const insertar = (plazas, precio, total) => db.query(
+        `INSERT INTO pedidos (usuario_id, viaje_id, plazas, precio_unitario, total)
+         SELECT u.id, v.id, ${plazas}, ${precio}, ${total} FROM usuarios u, viajes v
+         WHERE u.email = 'cliente@agencia.test' AND v.slug = 'viaje-a-grecia'`
+    );
+    await assert.rejects(insertar(11, 10, 110), DatabaseError, 'plazas > 10');
+    await assert.rejects(insertar(2, 10, 25), DatabaseError, 'total incoherente');
+});
+
+test('no se puede borrar un viaje que tiene pedidos', async () => {
+    const canada = await Viaje.findOne({ where: { slug: 'viaje-a-canada' } });
+    await assert.rejects(canada.destroy(), ForeignKeyConstraintError);
+    assert.ok(await Viaje.findByPk(canada.id));
+});
+
+test('haEmpezado compara la fecha de inicio con el momento actual', () => {
+    const ahora = new Date('2027-01-10T12:00:00Z');
+    assert.equal(haEmpezado({ fecha_ida: '2027-01-10T11:59:00Z' }, ahora), true);
+    assert.equal(haEmpezado({ fecha_ida: '2027-01-10T12:00:00Z' }, ahora), true);
+    assert.equal(haEmpezado({ fecha_ida: '2027-01-11T00:00:00Z' }, ahora), false);
+});

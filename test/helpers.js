@@ -17,6 +17,11 @@ export const DOMINIO_TEST = '@test.local';
 export const PREFIJO_SLUG_TEST = 'test-';
 
 export async function limpiarDatosDeTest(db) {
+    // Primero los pedidos: impiden borrar los viajes y usuarios de prueba (RESTRICT)
+    await db.query(`DELETE p FROM pedidos p
+        JOIN viajes v ON v.id = p.viaje_id
+        JOIN usuarios u ON u.id = p.usuario_id
+        WHERE v.slug LIKE '${PREFIJO_SLUG_TEST}%' OR u.email LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE FROM testimoniales WHERE correo LIKE '%${DOMINIO_TEST}'`);
     await db.query(`DELETE FROM viajes WHERE slug LIKE '${PREFIJO_SLUG_TEST}%'`);
     await db.query(`DELETE FROM usuarios WHERE email LIKE '%${DOMINIO_TEST}'`);

@@ -58,3 +58,6 @@ export const iniciales = nombre => String(nombre ?? '')
 
 // A partir de cuántas plazas (o menos) se avisa en la ficha de que quedan pocas
 export const UMBRAL_POCAS_PLAZAS = 5;
+
+// Un viaje ha empezado cuando su fecha de inicio ya ha llegado: entonces no se reserva
+export const haEmpezado = (viaje, ahora = new Date()) => new Date(viaje.fecha_ida) <= ahora;

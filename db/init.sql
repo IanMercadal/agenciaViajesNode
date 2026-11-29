@@ -10,7 +10,8 @@ COLLATE utf8mb4_unicode_ci;
 USE agencia_viajes;
 
 -- 3. Borrar las tablas si existen: el script deja la BD en su estado inicial
---    (testimoniales primero por si en el futuro tiene claves ajenas)
+--    (pedidos primero: tiene claves ajenas hacia viajes y usuarios)
+DROP TABLE IF EXISTS pedidos;
 DROP TABLE IF EXISTS testimoniales;
 DROP TABLE IF EXISTS viajes;
 DROP TABLE IF EXISTS usuarios;
@@ -51,6 +52,25 @@ CREATE TABLE usuarios (
     rol            ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente',
     creado_en      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY ux_usuarios_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Crear tabla pedidos (reservas). Precio y total se guardan en el momento de
+--    la compra; un viaje o usuario con pedidos no se puede borrar (RESTRICT).
+CREATE TABLE pedidos (
+    id               INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
+    usuario_id       INT UNSIGNED     NOT NULL,
+    viaje_id         INT UNSIGNED     NOT NULL,
+    plazas           TINYINT UNSIGNED NOT NULL,
+    precio_unitario  DECIMAL(10,2)    NOT NULL,
+    total            DECIMAL(10,2)    NOT NULL,
+    creado_en        DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY ix_pedidos_usuario (usuario_id, creado_en),
+    KEY ix_pedidos_viaje (viaje_id),
+    CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_pedidos_viaje   FOREIGN KEY (viaje_id)   REFERENCES viajes(id)   ON DELETE RESTRICT,
+    CONSTRAINT ck_pedidos_plazas  CHECK (plazas BETWEEN 1 AND 10),
+    CONSTRAINT ck_pedidos_precio  CHECK (precio_unitario >= 0),
+    CONSTRAINT ck_pedidos_total   CHECK (total = precio_unitario * plazas)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Fechas relativas al día en que se ejecuta el script: los viajes siempre son futuros
@@ -112,3 +132,15 @@ INSERT INTO testimoniales (nombre, correo, mensaje, creado_en) VALUES
 INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES
 ('Administración', 'admin@agencia.test', 'scrypt$868758e273a30dff63bd286dfe58be42$af17df9cae8e9577c68a8bb99d5936a3bd3474d174e284f8c7706b889bd05df47eb24f427d9b3a43d63a30f9788a357cd157d0ee2465a34a5f56bdea1c9004aa', 'admin'),
 ('Cliente Demo', 'cliente@agencia.test', 'scrypt$2eded910ec36cb6e1c165c8536bd5c9b$8a7f98e4cefc9000750ce38f7c510604ec7578fbba26df915cded52a2f5adb2903801a00549e2110f1f4333a3c1870709896c9a171ad90d3b3dc693b3b9930a8', 'cliente');
+
+-- Pedidos de ejemplo del cliente de demostración. Las plazas "disponibles" de los
+-- viajes ya son las que quedan tras estos pedidos.
+INSERT INTO pedidos (usuario_id, viaje_id, plazas, precio_unitario, total, creado_en)
+SELECT u.id, v.id, 2, v.precio, v.precio * 2, NOW() - INTERVAL 6 DAY
+FROM usuarios u JOIN viajes v ON v.slug = 'viaje-a-canada'
+WHERE u.email = 'cliente@agencia.test';
+
+INSERT INTO pedidos (usuario_id, viaje_id, plazas, precio_unitario, total, creado_en)
+SELECT u.id, v.id, 1, v.precio, v.precio, NOW() - INTERVAL 2 DAY
+FROM usuarios u JOIN viajes v ON v.slug = 'viaje-a-roma'
+WHERE u.email = 'cliente@agencia.test';

@@ -7,6 +7,7 @@ import {
 } from './utils/formato.js';
 import { estadoHttpDelError } from './utils/errores.js';
 import { cargarUsuario, csrf } from './middlewares/sesion.js';
+import './models/asociaciones.js'; // relaciones entre modelos
 
 if (!process.env.SESSION_SECRET) {
     throw new Error('Falta la variable de entorno SESSION_SECRET (clave para firmar la cookie de sesión)');

@@ -7,6 +7,7 @@ import db from '../config/db.js';
 import { Viaje } from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
 import { Usuario } from '../models/Usuario.js';
+import { Pedido } from '../models/Pedido.js';
 import { nombreImagenGrande } from '../controllers/paginasController.js';
 
 // Auditoría: los datos de ejemplo de db/init.sql cumplen las reglas de los modelos.
@@ -44,6 +45,12 @@ test('todos los usuarios cumplen las reglas del modelo', async () => {
     const usuarios = await Usuario.findAll({ where: { email: { [Op.notLike]: `%${DOMINIO_TEST}` } } });
     assert.ok(usuarios.length > 0, 'hay usuarios que auditar');
     assert.deepEqual(await fallosDeValidacion(usuarios), []);
+});
+
+test('todos los pedidos cumplen las reglas del modelo', async () => {
+    const pedidos = await Pedido.findAll();
+    assert.ok(pedidos.length > 0, 'hay pedidos que auditar');
+    assert.deepEqual(await fallosDeValidacion(pedidos), []);
 });
 
 test('cada viaje tiene su imagen y su versión grande en public/img/destinos', async () => {

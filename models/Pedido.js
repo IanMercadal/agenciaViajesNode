@@ -1,0 +1,60 @@
+import { DataTypes } from 'sequelize';
+import db from '../config/db.js';
+import { reglas, precio } from './validaciones.js';
+
+export const PLAZAS_POR_PEDIDO = { min: 1, max: 10 };
+
+// Pedido (reserva) de un cliente. Las mismas normas existen en db/init.sql.
+export const Pedido = db.define('pedidos', {
+    usuario_id: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        validate: reglas('El cliente', function (valor) {
+            if (!Number.isInteger(Number(valor)) || Number(valor) < 1) {
+                throw new Error('El cliente no es válido');
+            }
+        })
+    },
+    viaje_id: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        validate: reglas('El viaje', function (valor) {
+            if (!Number.isInteger(Number(valor)) || Number(valor) < 1) {
+                throw new Error('El viaje no es válido');
+            }
+        })
+    },
+    plazas: {
+        type: DataTypes.TINYINT.UNSIGNED,
+        allowNull: false,
+        validate: reglas('El número de plazas', function (valor) {
+            const n = Number(valor);
+            if (!Number.isInteger(n) || n < PLAZAS_POR_PEDIDO.min || n > PLAZAS_POR_PEDIDO.max) {
+                throw new Error(`El número de plazas debe estar entre ${PLAZAS_POR_PEDIDO.min} y ${PLAZAS_POR_PEDIDO.max}`);
+            }
+        })
+    },
+    precio_unitario: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: false,
+        validate: reglas('El precio', precio('El precio'))
+    },
+    total: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: false,
+        validate: reglas('El total', precio('El total'))
+    }
+}, {
+    timestamps: true,
+    createdAt: 'creado_en',
+    updatedAt: false,
+    validate: {
+        // Se compara en céntimos para evitar errores de coma flotante
+        totalCoherente() {
+            const centimos = valor => Math.round(Number(valor) * 100);
+            if (centimos(this.total) !== centimos(this.precio_unitario) * Number(this.plazas)) {
+                throw new Error('El total no coincide con el precio por las plazas');
+            }
+        }
+    }
+});
