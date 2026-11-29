@@ -8,7 +8,7 @@ import {
     paginaRegistro, registrar, paginaLogin, login, logout, soloSinSesion
 } from '../controllers/authController.js';
 import {
-    reservarViaje, misPedidos, paginaResena, guardarResena
+    reservarViaje, misPedidos, cancelarReserva, paginaResena, guardarResena
 } from '../controllers/pedidosController.js';
 import { requiereCliente } from '../middlewares/auth.js';
 
@@ -22,6 +22,7 @@ router.post('/viajes/:slug/reservar', requiereCliente, reservarViaje);
 router.get('/mis-pedidos', requiereCliente, misPedidos);
 router.get('/mis-pedidos/:id/resena', requiereCliente, paginaResena);
 router.post('/mis-pedidos/:id/resena', requiereCliente, guardarResena);
+router.post('/mis-pedidos/:id/cancelar', requiereCliente, cancelarReserva);
 // Las reseñas se escriben desde "Mis pedidos" (solo quien ha reservado)
 router.get('/testimoniales', paginaTestimoniales);
 

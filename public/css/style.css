@@ -1012,3 +1012,54 @@ header .nav .btn-cuenta--contorno:hover,
     color: #0E7F93;
     font-weight: 600;
 }
+
+/* Cancelación de pedidos en "Mis pedidos" */
+.form-cancelar {
+    display: inline;
+    margin-left: auto;
+}
+.btn-cancelar {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #777;
+    font-size: .9rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.btn-cancelar:hover,
+.btn-cancelar:focus {
+    color: #DC135F;
+}
+.tarjeta-pedido--cancelada {
+    background-color: #f5f5f5;
+}
+.tarjeta-pedido--cancelada .tarjeta-pedido__imagen {
+    filter: grayscale(1);
+    opacity: .6;
+}
+.tarjeta-pedido--cancelada .tarjeta-pedido__titulo a,
+.tarjeta-pedido--cancelada .tarjeta-pedido__total strong {
+    color: #888;
+}
+.tarjeta-pedido--cancelada .tarjeta-pedido__total strong {
+    text-decoration: line-through;
+}
+.tarjeta-pedido__estado {
+    display: inline-block;
+    margin: .75rem 0 0;
+    padding: .15rem .6rem;
+    border-radius: 1rem;
+    background-color: #fde7ef;
+    color: #DC135F;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+/* Pedido cancelado en el panel */
+.fila-cancelada td {
+    color: #888;
+}
+.fila-cancelada .tarjeta-pedido__estado {
+    margin: 0;
+}

@@ -14,9 +14,11 @@ block contenido
                             th Viaje
                             th.text-right Plazas
                             th.text-right Total
+                            th Estado
                     tbody
                         each pedido in pedidos
-                            tr
+                            - const cancelado = pedido.estado === 'cancelado'
+                            tr(class=cancelado ? 'fila-cancelada' : null)
                                 td.text-nowrap= formatearFecha(pedido.creado_en)
                                 td
                                     | #{pedido.usuario.nombre}
@@ -26,6 +28,11 @@ block contenido
                                     a(href=`/viajes/${pedido.viaje.slug}`)= pedido.viaje.titulo
                                 td.text-right= pedido.plazas
                                 td.text-right.text-nowrap= formatearPrecio(pedido.total)
+                                td.text-nowrap
+                                    if cancelado
+                                        span.tarjeta-pedido__estado Cancelado el #{formatearFecha(pedido.cancelado_en)}
+                                    else
+                                        | Confirmado
         else
             p.text-center.mt-5 Todavía no hay pedidos.
 
