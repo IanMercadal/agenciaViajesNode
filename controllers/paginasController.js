@@ -46,6 +46,10 @@ const paginaTestimoniales = async (req, res) => {
     });
 };
 
+// La versión grande de cada imagen lleva el sufijo _ln antes de la extensión:
+// destinos_canada.jpg -> destinos_canada_ln.jpg
+export const nombreImagenGrande = imagen => imagen.replace(/(\.\w+)$/, '_ln$1');
+
 // Muestra viaje por su slug
 const paginaDetalleViaje = async (req, res, next) => {
 
@@ -60,7 +64,8 @@ const paginaDetalleViaje = async (req, res, next) => {
 
     res.render('viaje', {
         pagina: 'Información Viaje',
-        viaje
+        viaje,
+        imagenGrande: nombreImagenGrande(viaje.imagen)
     })
 }
 
