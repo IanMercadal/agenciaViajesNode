@@ -12,7 +12,7 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
 - **Reservas**: los clientes reservan de 1 a 10 plazas desde la ficha del viaje (pago simulado) y las consultan en **Mis pedidos**. No se pueden reservar viajes que ya han salido.
 - **Reseñas verificadas**: sólo quien ha reservado puede opinar, una vez por pedido, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
-- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado, alta, edición y borrado), **listado de pedidos** y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
+- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (listado con plazas libres y vendidas, alta, edición y borrado), **listado de pedidos** y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Un viaje con pedidos no se puede borrar.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -55,7 +55,7 @@ Las normas de los datos se aplican en tres capas:
 
 ### Reservas sin vender plazas de más
 
-La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: el viaje se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar viajes o usuarios con pedidos.
+La reserva (`servicios/reservas.js`) se hace dentro de una **transacción**: el viaje se lee con **bloqueo de fila** (`SELECT … FOR UPDATE`), se comprueban las plazas, se descuentan y se crea el pedido. Si dos clientes reservan a la vez la última plaza, la segunda reserva espera a la primera y recibe "No quedan plazas"; si algo falla, no se descuenta nada. Un test lanza dos reservas simultáneas para comprobarlo. El pedido guarda el precio del momento de la compra, y la base de datos impide totales incoherentes y borrar viajes o usuarios con pedidos. Desde el panel, el administrador edita la **capacidad** del viaje y no las plazas libres: al guardar, con el viaje también bloqueado, las libres se recalculan como capacidad menos plazas vendidas en ese momento, así un formulario abierto antes de una reserva no puede devolver plazas ya vendidas.
 
 Con las reseñas ocurre algo parecido: el servicio (`servicios/resenas.js`) sólo acepta pedidos del propio cliente (uno ajeno responde 404, igual que uno inexistente) y la clave única de `pedido_id` garantiza una reseña por pedido aunque el formulario se envíe dos veces a la vez.
 
