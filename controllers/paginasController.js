@@ -1,7 +1,7 @@
 import {Viaje} from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
 import '../models/asociaciones.js';
-import { Op } from 'sequelize';
+import { Op, fn, col } from 'sequelize';
 import { UMBRAL_POCAS_PLAZAS, haEmpezado } from '../utils/formato.js';
 import { PLAZAS_POR_PEDIDO } from '../models/Pedido.js';
 
@@ -68,6 +68,26 @@ const paginaTestimoniales = async (req, res) => {
     });
 };
 
+// Valoración media de un viaje y sus 3 reseñas más recientes (sin el viaje:
+// en su propia ficha el enlace sobra)
+const resenasDelViaje = async viajeId => {
+    const [resumen, recientes] = await Promise.all([
+        Testimonial.findOne({
+            attributes: [[fn('AVG', col('puntuacion')), 'media'], [fn('COUNT', col('id')), 'total']],
+            where: { viaje_id: viajeId },
+            raw: true
+        }),
+        Testimonial.findAll({
+            where: { viaje_id: viajeId },
+            order: [['creado_en', 'DESC'], ['id', 'DESC']],
+            limit: 3
+        })
+    ]);
+    const total = Number(resumen?.total ?? 0);
+    const media = total > 0 ? Math.round(Number(resumen.media) * 10) / 10 : null; // un decimal
+    return { valoracion: { total, media }, resenas: recientes };
+};
+
 // La versión grande de cada imagen lleva el sufijo _ln antes de la extensión:
 // destinos_canada.jpg -> destinos_canada_ln.jpg
 export const nombreImagenGrande = imagen => imagen.replace(/(\.\w+)$/, '_ln$1');
@@ -87,6 +107,8 @@ export const datosDeFicha = async slug => {
 
     if (!viaje) return null;
 
+    const { valoracion, resenas } = await resenasDelViaje(viaje.id);
+
     return {
         pagina: viaje.titulo, // título de la pestaña
         viaje,
@@ -94,6 +116,8 @@ export const datosDeFicha = async slug => {
         pocasPlazas: viaje.disponibles <= UMBRAL_POCAS_PLAZAS,
         empezado: haEmpezado(viaje),
         maxPlazas: Math.min(PLAZAS_POR_PEDIDO.max, viaje.disponibles),
+        valoracion,
+        resenas,
         otrosViajes
     };
 };

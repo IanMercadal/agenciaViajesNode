@@ -1,6 +1,7 @@
 extends ./layout/index
 include ./layout/seccion
 include ./layout/iconos
+include ./layout/estrellas
 
 block contenido
     - const dias = duracionEnDias(viaje.fecha_ida, viaje.fecha_vuelta)
@@ -29,6 +30,11 @@ block contenido
                             .ficha-resumen__precio
                                 strong= formatearPrecio(viaje.precio)
                                 span por persona · todo incluido
+                            if valoracion.total
+                                a.ficha-valoracion(href="#opiniones")
+                                    +estrellas(Math.round(valoracion.media))
+                                    strong= valoracion.media.toLocaleString('es-ES', { minimumFractionDigits: 1 })
+                                    span · #{valoracion.total === 1 ? '1 reseña' : `${valoracion.total} reseñas`}
 
                             ul.ficha-resumen__datos
                                 li
@@ -91,6 +97,18 @@ block contenido
                                     })();
 
                         p.ficha-descripcion= viaje.descripcion
+
+        //- Opiniones de este viaje (las 3 más recientes)
+        section#opiniones.seccion
+            .container
+                +cabeceraSeccion('lo que dicen', 'Opiniones del viaje')
+                if resenas.length
+                    - testimoniales = resenas
+                    include ./layout/bloque_testimoniales
+                    .text-center
+                        +enlaceSeccion('Leer todas las opiniones', '/testimoniales')
+                else
+                    p.text-center.text-muted Aún no hay reseñas de este viaje. ¡Reserva y cuéntanos tu experiencia!
 
         //- Otros destinos (mismas tarjetas que en inicio)
         if otrosViajes.length

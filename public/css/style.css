@@ -983,3 +983,23 @@ header .nav .btn-cuenta--contorno:hover,
 .tarjeta-pedido__resena .estrellas {
     font-size: 1.2rem;
 }
+
+/* Valoración media en la ficha del viaje */
+.ficha-valoracion {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .5rem;
+    color: #555;
+    font-size: .95rem;
+}
+.ficha-valoracion:hover {
+    color: #0E7F93;
+    text-decoration: none;
+}
+.ficha-valoracion .estrellas {
+    font-size: 1.15rem;
+}
+.ficha-valoracion strong {
+    color: #333;
+}
