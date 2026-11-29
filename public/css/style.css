@@ -526,6 +526,7 @@ header .nav .btn-cuenta--contorno:hover,
 }
 .tarjeta-testimonio__autor {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: .6rem;
     margin-top: auto;
@@ -534,6 +535,7 @@ header .nav .btn-cuenta--contorno:hover,
 }
 .tarjeta-testimonio__autor cite {
     font-style: normal;
+    white-space: nowrap;
 }
 .tarjeta-testimonio__iniciales {
     display: inline-flex;

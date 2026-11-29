@@ -42,7 +42,7 @@ block contenido
                                             +estrellas(pedido.resena.puntuacion)
                                             span Reseña publicada
                                         else
-                                            a.btn-cuenta.btn-cuenta--contorno(href=`/mis-pedidos/${pedido.id}/resena`) Escribir reseña
+                                            a.btn-admin.btn-admin--contorno(href=`/mis-pedidos/${pedido.id}/resena`) Escribir reseña
                                 .tarjeta-pedido__total
                                     span Total
                                     strong= formatearPrecio(pedido.total)
