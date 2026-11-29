@@ -1,3 +1,6 @@
+-- 0. Codificación de la conexión (tildes y eñes de los datos de ejemplo)
+SET NAMES utf8mb4;
+
 -- 1. Crear Base de Datos
 CREATE DATABASE IF NOT EXISTS agencia_viajes 
 CHARACTER SET utf8mb4 
@@ -27,15 +30,16 @@ CREATE TABLE IF NOT EXISTS testimoniales (
     mensaje VARCHAR(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO viajes 
-    (titulo, precio, fecha_ida, fecha_vuelta, imagen, descripcion, disponibles, slug) 
+-- Fechas relativas al día en que se ejecuta el script: los viajes siempre son futuros
+INSERT INTO viajes
+    (titulo, precio, fecha_ida, fecha_vuelta, imagen, descripcion, disponibles, slug)
 VALUES
-('Viaje a Canadá', '38000', '2025-06-15 08:00:00', '2025-06-25 18:00:00', 'destinos_canada.jpg', 'Explora las Montañas Rocosas, lagos cristalinos y la belleza natural de Canadá.', '12', 'viaje-a-canada'),
-('Viaje a Grecia', '29000', '2025-07-10 10:00:00', '2025-07-20 20:00:00', 'destinos_grecia.jpg', 'Recorre Atenas, la Acrópolis y disfruta de las playas de las islas griegas.', '15', 'viaje-a-grecia'),
-('Viaje a Londres', '35000', '2025-08-05 09:00:00', '2025-08-12 22:00:00', 'destinos_londres.jpg', 'Descubre el Big Ben, el Palacio de Buckingham y la rica historia de Londres.', '10', 'viaje-a-londres'),
-('Viaje a París', '42000', '2025-09-12 07:30:00', '2025-09-20 19:00:00', 'destinos_paris.jpg', 'La ciudad del amor te espera: Torre Eiffel, Louvre y la mejor gastronomía.', '8', 'viaje-a-paris'),
-('Viaje a Río de Janeiro', '31000', '2025-10-01 06:00:00', '2025-10-09 21:00:00', 'destinos_rio.jpg', 'Samba, playas como Copacabana y el imponente Cristo Redentor en Brasil.', '20', 'viaje-a-rio'),
-('Viaje a Roma', '37000', '2025-11-08 12:00:00', '2025-11-15 15:00:00', 'destinos_roma.jpg', 'Sumérgete en la historia de la ciudad eterna: el Coliseo, el Vaticano y más.', '14', 'viaje-a-roma');
+('Viaje a Canadá', '38000', TIMESTAMP(CURDATE() + INTERVAL 30 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 40 DAY, '18:00:00'), 'destinos_canada.jpg', 'Explora las Montañas Rocosas, lagos cristalinos y la belleza natural de Canadá.', '12', 'viaje-a-canada'),
+('Viaje a Grecia', '29000', TIMESTAMP(CURDATE() + INTERVAL 55 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 65 DAY, '20:00:00'), 'destinos_grecia.jpg', 'Recorre Atenas, la Acrópolis y disfruta de las playas de las islas griegas.', '15', 'viaje-a-grecia'),
+('Viaje a Londres', '35000', TIMESTAMP(CURDATE() + INTERVAL 80 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 87 DAY, '22:00:00'), 'destinos_londres.jpg', 'Descubre el Big Ben, el Palacio de Buckingham y la rica historia de Londres.', '10', 'viaje-a-londres'),
+('Viaje a París', '42000', TIMESTAMP(CURDATE() + INTERVAL 110 DAY, '07:30:00'), TIMESTAMP(CURDATE() + INTERVAL 118 DAY, '19:00:00'), 'destinos_paris.jpg', 'La ciudad del amor te espera: Torre Eiffel, Louvre y la mejor gastronomía.', '8', 'viaje-a-paris'),
+('Viaje a Río de Janeiro', '31000', TIMESTAMP(CURDATE() + INTERVAL 140 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 148 DAY, '21:00:00'), 'destinos_rio.jpg', 'Samba, playas como Copacabana y el imponente Cristo Redentor en Brasil.', '20', 'viaje-a-rio'),
+('Viaje a Roma', '37000', TIMESTAMP(CURDATE() + INTERVAL 170 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 177 DAY, '15:00:00'), 'destinos_roma.jpg', 'Sumérgete en la historia de la ciudad eterna: el Coliseo, el Vaticano y más.', '14', 'viaje-a-roma');
 
 INSERT INTO testimoniales (nombre, correo, mensaje) VALUES
 -- ── Testimoniales de Canadá ──────────────────────────
