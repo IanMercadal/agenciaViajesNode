@@ -1,8 +1,9 @@
 extends ../layout/index
+include ../layout/paginacion
 
 block contenido
     main.container.mt-5.mb-5
-        h1.mb-4= pagina
+        h1.mb-4 #{pagina} (#{paginacion.total})
 
         if pedidos.length
             .table-responsive
@@ -35,6 +36,7 @@ block contenido
                                         span.tarjeta-pedido__estado Cancelado el #{formatearFecha(pedido.cancelado_en)}
                                     else
                                         | Confirmado
+            +paginacion(paginacion)
         else
             p.text-center.mt-5 Todavía no hay pedidos.
 

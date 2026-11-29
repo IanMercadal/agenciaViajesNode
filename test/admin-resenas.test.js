@@ -30,13 +30,16 @@ const crearResena = async () => {
     return { cliente, pedido, resena };
 };
 
-test('el admin ve todas las reseñas con autor, viaje, estrellas y si están verificadas', async () => {
+test('el admin ve las reseñas de 10 en 10 con autor, viaje, estrellas y si están verificadas', async () => {
     const { resena } = await crearResena();
     const { agente } = await comoAdmin();
     const res = await agente.get('/admin/resenas');
     assert.equal(res.status, 200);
-    assert.equal((res.text.match(/action="\/admin\/resenas\/\d+\/eliminar"/g) ?? []).length, await Testimonial.count());
-    assert.match(res.text, /Laura Gómez<br><small class="text-muted">Demostración<\/small>/);
+    const total = await Testimonial.count();
+    assert.equal((res.text.match(/action="\/admin\/resenas\/\d+\/eliminar"/g) ?? []).length, Math.min(total, 10));
+    assert.ok(res.text.includes(`<h1 class="mb-4">Reseñas (${total})</h1>`));
+    // La más antigua de demostración está en la última página
+    assert.match((await agente.get('/admin/resenas?pagina=999')).text, /Laura Gómez<br><small class="text-muted">Demostración<\/small>/);
     assert.ok(res.text.includes(`Verificada · cliente@agencia.test`));
     assert.match(res.text, /aria-label="1 de 5 estrellas"/);
     assert.ok(res.text.includes(`action="/admin/resenas/${resena.id}/eliminar"`));

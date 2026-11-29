@@ -1,9 +1,10 @@
 extends ../layout/index
 include ../layout/estrellas
+include ../layout/paginacion
 
 block contenido
     main.container.mt-5.mb-5
-        h1.mb-4= pagina
+        h1.mb-4 #{pagina} (#{paginacion.total})
 
         if aviso
             .alert.alert-success.aviso-admin= aviso
@@ -36,7 +37,9 @@ block contenido
                                     //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS
                                     form.form-admin-inline(action=`/admin/resenas/${resena.id}/eliminar` method="POST" data-confirmacion=`¿Eliminar la reseña de ${resena.nombre}? Esta acción no se puede deshacer.` onsubmit="return confirm(this.dataset.confirmacion)")
                                         input(type="hidden" name="_csrf" value=csrfToken)
+                                        input(type="hidden" name="pagina" value=paginacion.pagina)
                                         button.btn-admin(type="submit") Eliminar
+            +paginacion(paginacion)
         else
             p.text-center.mt-5 Todavía no hay reseñas.
 

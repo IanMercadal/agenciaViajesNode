@@ -1,10 +1,13 @@
-import { limpiarDatosDeTest, crearSalidaDePrueba, dentroDe, PREFIJO_SLUG_TEST } from './helpers.js';
+import { limpiarDatosDeTest, crearSalidaDePrueba, dentroDe, agenteConSesion, PREFIJO_SLUG_TEST, DOMINIO_TEST } from './helpers.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../app.js';
 import db from '../config/db.js';
-import { Testimonial } from '../models/asociaciones.js';
+import { Testimonial, Usuario, Pedido } from '../models/asociaciones.js';
+import { reservar } from '../servicios/reservas.js';
+import { cifrarPassword } from '../utils/password.js';
+import { conPagina } from '../utils/paginacion.js';
 import { leerPagina, paginar, numerosDePagina } from '../utils/paginacion.js';
 import { viajesEnVenta } from '../servicios/catalogo.js';
 
@@ -110,4 +113,72 @@ test('el catálogo pagina de 9 en 9 y sin paginador cuando cabe en una página',
     assert.match(primera, /<nav class="paginacion" aria-label="Paginación">/);
     // Ordenados por próxima salida: los de prueba (más lejanos) van al final
     assert.ok(segunda.includes('Test Catálogo'));
+});
+
+test('conPagina añade la página a la redirección salvo en la primera', () => {
+    assert.equal(conPagina('/mis-pedidos?ok=cancelado', '3'), '/mis-pedidos?ok=cancelado&pagina=3');
+    assert.equal(conPagina('/admin/resenas', '2'), '/admin/resenas?pagina=2');
+    assert.equal(conPagina('/admin/resenas', '1'), '/admin/resenas');
+    assert.equal(conPagina('/admin/resenas', 'x'), '/admin/resenas');
+});
+
+// ── Mis pedidos ──
+
+test('Mis pedidos pagina de 5 en 5 y cancelar desde la página 2 vuelve a la página 2', async () => {
+    const viajera = await Usuario.create({
+        nombre: 'Viajera Paginada', email: `paginada${DOMINIO_TEST}`,
+        password_hash: await cifrarPassword('demo1234'), rol: 'cliente'
+    });
+    const pedidos = [];
+    for (let i = 0; i < 7; i++) {
+        const salida = await crearSalidaDePrueba({
+            titulo: `Test Mis Pedidos Paginados ${i}`, precio: 300, disponibles: 5,
+            fecha_ida: dentroDe(60 + i), fecha_vuelta: dentroDe(65 + i),
+            slug: `${PREFIJO_SLUG_TEST}mis-pedidos-paginados-${i}`
+        });
+        pedidos.push(await reservar({ usuario: viajera, salidaId: salida.id, plazas: 1 }));
+    }
+    const { agente, token } = await agenteConSesion(app, viajera.email);
+    const tarjetas = html => (html.match(/<li class="tarjeta-pedido/g) ?? []).length;
+    assert.equal(tarjetas((await agente.get('/mis-pedidos')).text), 5);
+    const segunda = (await agente.get('/mis-pedidos?pagina=2')).text;
+    assert.equal(tarjetas(segunda), 2);
+    assert.ok(segunda.includes('<input type="hidden" name="pagina" value="2">'));
+
+    // El más antiguo está en la página 2
+    const res = await agente.post(`/mis-pedidos/${pedidos[0].id}/cancelar`).type('form').send({ _csrf: token, pagina: '2' });
+    assert.equal(res.headers.location, '/mis-pedidos?ok=cancelado&plazas=1&pagina=2');
+    assert.match((await agente.get(res.headers.location)).text, /Reserva cancelada/);
+});
+
+// ── Panel ──
+
+test('el panel pagina los pedidos de 10 en 10 y muestra el total', async () => {
+    const { agente } = await agenteConSesion(app, 'admin@agencia.test');
+    const total = await Pedido.count();
+    const html = (await agente.get('/admin/pedidos')).text;
+    assert.ok(html.includes(`<h1 class="mb-4">Pedidos (${total})</h1>`));
+    assert.equal((html.match(/<tr( class="fila-cancelada")?><td class="text-nowrap">/g) ?? []).length, Math.min(total, 10));
+    assert.equal(html.includes('class="paginacion"'), total > 10);
+});
+
+test('borrar una reseña desde la página 2 del panel vuelve a la página 2', async () => {
+    const { agente, token } = await agenteConSesion(app, 'admin@agencia.test');
+    const salida = await crearSalidaDePrueba({
+        titulo: 'Test Reseña Paginada', precio: 300, disponibles: 5,
+        fecha_ida: dentroDe(-20), fecha_vuelta: dentroDe(-15), slug: `${PREFIJO_SLUG_TEST}resena-paginada`
+    });
+    const resena = await Testimonial.create({
+        viaje_id: salida.viaje.id, nombre: 'Autora Paginada', puntuacion: 4,
+        mensaje: 'Reseña de prueba para la paginación.', creado_en: new Date('2001-01-01T00:00:00Z')
+    });
+    // Es la más antigua: está en la última página
+    const ultima = Math.ceil((await Testimonial.count()) / 10);
+    const html = (await agente.get(`/admin/resenas?pagina=${ultima}`)).text;
+    assert.ok(html.includes(`action="/admin/resenas/${resena.id}/eliminar"`));
+    assert.ok(html.includes(`<input type="hidden" name="pagina" value="${ultima}">`));
+
+    const res = await agente.post(`/admin/resenas/${resena.id}/eliminar`).type('form').send({ _csrf: token, pagina: String(ultima) });
+    assert.equal(res.headers.location, `/admin/resenas?ok=eliminada&pagina=${ultima}`);
+    assert.equal(await Testimonial.findByPk(resena.id), null);
 });

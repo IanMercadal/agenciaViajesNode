@@ -50,3 +50,11 @@ export const consultaPaginada = async (Modelo, { where = {}, ...opciones }, { pa
     const filas = await Modelo.findAll({ where, ...opciones, limit: paginacion.limit, offset: paginacion.offset });
     return { filas, paginacion };
 };
+
+// Añade ?pagina=N (o &pagina=N) a una URL de redirección, salvo en la página 1.
+// Así, tras cancelar o borrar desde la página 3, se vuelve a la página 3.
+export const conPagina = (url, valor) => {
+    const pagina = leerPagina(valor);
+    if (pagina === 1) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}pagina=${pagina}`;
+};

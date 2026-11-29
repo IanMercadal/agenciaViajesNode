@@ -6,6 +6,9 @@ import { datosDeFicha } from './paginasController.js';
 import { Viaje, Salida, Pedido, Testimonial } from '../models/asociaciones.js';
 import { ESTADOS } from '../models/Pedido.js';
 import { haEmpezado, haTerminado, dentroDePlazo } from '../utils/formato.js';
+import { leerPagina, consultaPaginada, conPagina } from '../utils/paginacion.js';
+
+export const PEDIDOS_POR_PAGINA = 5;
 
 const AVISOS = {
     reservado: 'Reserva confirmada',
@@ -59,14 +62,14 @@ export const reservarViaje = async (req, res, next) => {
     res.redirect('/mis-pedidos?ok=reservado');
 };
 
-// GET /mis-pedidos (sólo clientes): sus pedidos, más recientes primero
+// GET /mis-pedidos (sólo clientes): sus pedidos, más recientes primero, de 5 en 5
 export const misPedidos = async (req, res) => {
-    const [pedidos, resenas] = await Promise.all([
-        Pedido.findAll({
+    const [{ filas: pedidos, paginacion }, resenas] = await Promise.all([
+        consultaPaginada(Pedido, {
             where: { usuario_id: req.usuario.id },
             include: [{ model: Salida, as: 'salida', include: [{ model: Viaje, as: 'viaje' }] }],
             order: [['creado_en', 'DESC'], ['id', 'DESC']]
-        }),
+        }, { pagina: leerPagina(req.query.pagina), porPagina: PEDIDOS_POR_PAGINA }),
         Testimonial.findAll({ where: { usuario_id: req.usuario.id } })
     ]);
     // Una reseña por viaje: todos los pedidos de un viaje reseñado la muestran
@@ -76,6 +79,7 @@ export const misPedidos = async (req, res) => {
     res.render('mis-pedidos', {
         pagina: 'Mis pedidos',
         pedidos,
+        paginacion,
         resenaDe: pedido => resenaPorViaje.get(pedido.salida.viaje_id) ?? null,
         cancelado: pedido => !confirmado(pedido),
         // Se cancela hasta 7 días antes de salir y se reseña después de volver
@@ -99,11 +103,12 @@ export const cancelarReserva = async (req, res, next) => {
         if (!(error instanceof ErrorReserva)) throw error;
         const codigo = Object.keys(ERRORES_CANCELACION).find(c => ERRORES_CANCELACION[c] === error.message);
         if (!codigo) throw error;
-        return res.redirect(`/mis-pedidos?error=${codigo}`);
+        return res.redirect(conPagina(`/mis-pedidos?error=${codigo}`, req.body?.pagina));
     }
     if (!resultado) return next();
 
-    res.redirect(`/mis-pedidos?ok=cancelado&plazas=${resultado.pedido.plazas}`);
+    // Vuelve a la página desde la que se canceló
+    res.redirect(conPagina(`/mis-pedidos?ok=cancelado&plazas=${resultado.pedido.plazas}`, req.body?.pagina));
 };
 
 // ── Reseña de un pedido (sólo clientes) ──
