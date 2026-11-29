@@ -1,0 +1,11 @@
+//- Piezas comunes de las secciones de contenido
+
+//- Encabezado: palabra manuscrita (como "aventura" en el slider) sobre el título
+mixin cabeceraSeccion(antetitulo, titulo)
+    header.seccion__cabecera
+        span.seccion__antetitulo= antetitulo
+        h2.seccion__titulo= titulo
+
+//- Enlace al final de una sección
+mixin enlaceSeccion(texto, href)
+    a.enlace-seccion(href=href) #{texto} →

@@ -31,3 +31,27 @@ export const resumir = (texto, maximo = 120) => {
         .replace(/[\s,.;:]+$/, '');
     return `${recortado}…`;
 };
+
+// Días naturales del viaje, contando el de inicio y el de fin (fechas en UTC):
+// del 29 dic al 8 ene -> 11 días
+export const duracionEnDias = (inicio, fin) => {
+    const dia = fecha => {
+        const f = new Date(fecha);
+        return Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate());
+    };
+    const dias = Math.round((dia(fin) - dia(inicio)) / 86_400_000) + 1;
+    return Number.isFinite(dias) && dias > 0 ? dias : null;
+};
+
+export const textoDias = dias => dias === 1 ? '1 día' : `${dias} días`;
+
+export const textoPlazas = plazas => Number(plazas) === 1 ? '1 plaza' : `${plazas} plazas`;
+
+// "Laura Gómez" -> "LG"; un solo nombre -> su inicial
+export const iniciales = nombre => String(nombre ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(parte => parte[0].toUpperCase())
+    .join('');

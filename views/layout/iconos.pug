@@ -1,16 +1,49 @@
 //- Iconos SVG en línea (set Tabler, el mismo que usan las fichas de viaje)
 
-mixin iconoUsuario
-    svg.icono(xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewbox='0 0 24 24' stroke-width='2' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+//- Envoltorio común: hereda el color del texto (currentColor) y es decorativo
+mixin svgIcono(tamano)
+    svg.icono(xmlns='http://www.w3.org/2000/svg' width=tamano height=tamano viewbox='0 0 24 24' stroke-width='2' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
         path(stroke='none' d='M0 0h24v24H0z' fill='none')
+        block
+
+//- Cabecera
+mixin iconoUsuario
+    +svgIcono(22)
         circle(cx='12' cy='12' r='9')
         circle(cx='12' cy='10' r='3')
         path(d='M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855')
 
 mixin iconoPanel
-    svg.icono(xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewbox='0 0 24 24' stroke-width='2' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
-        path(stroke='none' d='M0 0h24v24H0z' fill='none')
+    +svgIcono(22)
         path(d='M4 4h6v8h-6z')
         path(d='M4 16h6v4h-6z')
         path(d='M14 12h6v8h-6z')
         path(d='M14 4h6v4h-6z')
+
+//- Datos de las tarjetas de viaje
+mixin iconoDespegue
+    +svgIcono(18)
+        path(d='M14.639 10.258l4.83 -1.294a2 2 0 1 1 1.035 3.863l-14.489 3.883l-4.45 -5.02l2.897 -.776l2.45 1.414l2.897 -.776l-3.743 -6.244l2.898 -.777l5.675 5.727z')
+        path(d='M3 21h18')
+
+mixin iconoAterrizaje
+    +svgIcono(18)
+        path(d='M15.157 11.81l4.83 1.295a2 2 0 1 1 -1.036 3.863l-14.489 -3.882l-1.345 -6.572l2.898 .776l1.414 2.45l2.898 .776l-.12 -7.279l2.898 .777l2.052 7.797z')
+        path(d='M3 21h18')
+
+mixin iconoDuracion
+    +svgIcono(18)
+        path(d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0')
+        path(d='M12 7v5l3 3')
+
+mixin iconoPlazas
+    +svgIcono(18)
+        circle(cx='9' cy='7' r='4')
+        path(d='M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2')
+        path(d='M16 3.13a4 4 0 0 1 0 7.75')
+        path(d='M21 21v-2a4 4 0 0 0 -3 -3.85')
+
+mixin iconoPrecio
+    +svgIcono(18)
+        circle(cx='7.5' cy='7.5' r='1')
+        path(d='M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z')
