@@ -234,11 +234,14 @@ header .nav .btn-cuenta--contorno:hover,
     }
 }
 
-/* ── Panel de administración ── */
+/* ── Panel de administración ──
+   Tipografía secundaria (Nunito Sans): más compacta que Staatliches, así
+   los botones de acción de las tablas no se agrandan. */
 .btn-admin {
     display: inline-block;
-    font-family: 'Staatliches', cursive;
-    font-size: 1.2rem;
+    font-family: 'Nunito Sans', sans-serif;
+    font-weight: 700;
+    font-size: .95rem;
     line-height: 1.2;
     color: white;
     background-color: #DC135F;
@@ -267,13 +270,17 @@ header .nav .btn-cuenta--contorno:hover,
     border-color: #15B9D5;
 }
 .tabla-admin th {
-    font-family: 'Staatliches', cursive;
-    font-size: 1.2rem;
+    font-family: 'Nunito Sans', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
     color: #15B9D5;
     border-top: none;
 }
 .tabla-admin td {
     vertical-align: middle;
+}
+.tabla-admin .btn-admin + .btn-admin {
+    margin-left: .4rem;
 }
 .tabla-admin .form-admin-inline {
     display: inline-block;
