@@ -1,5 +1,6 @@
 import {Viaje} from '../models/Viaje.js';
 import { Testimonial } from '../models/Testimoniales.js';
+import '../models/asociaciones.js';
 import { Op } from 'sequelize';
 import { UMBRAL_POCAS_PLAZAS, haEmpezado } from '../utils/formato.js';
 import { PLAZAS_POR_PEDIDO } from '../models/Pedido.js';
@@ -7,12 +8,19 @@ import { PLAZAS_POR_PEDIDO } from '../models/Pedido.js';
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
 
+// Reseñas con su viaje, las más recientes primero
+const resenasRecientes = limit => Testimonial.findAll({
+    include: [{ model: Viaje, as: 'viaje', attributes: ['titulo', 'slug'] }],
+    order: [['creado_en', 'DESC'], ['id', 'DESC']],
+    limit
+});
+
 const paginaInicio = async (req, res) => { // req -> Lo que enviamos : res -> lo que nos responde
 
-    // Consultar 3 viajes y 3 testimoniales en paralelo
+    // Consultar 3 viajes y las 3 últimas reseñas en paralelo
     const [viajes, testimoniales] = await Promise.all([
         Viaje.findAll({ limit: 3, order: [['fecha_ida', 'ASC']] }),
-        Testimonial.findAll({limit: 3})
+        resenasRecientes(3)
     ]);
 
     res.render('inicio', {
@@ -52,7 +60,7 @@ const paginaViajes = async (req, res) => {
 };
 
 const paginaTestimoniales = async (req, res) => {
-    const testimoniales = await Testimonial.findAll();
+    const testimoniales = await resenasRecientes();
 
     res.render('testimoniales', {
         pagina: 'Testimoniales',

@@ -477,11 +477,39 @@ header .nav .btn-cuenta--contorno:hover,
     height: 100%;
     border-radius: .8rem;
 }
+.tarjeta-testimonio .card-body {
+    display: flex;
+    flex-direction: column;
+}
 .tarjeta-testimonio blockquote {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    flex: 1;
     margin: 0;
+}
+.tarjeta-testimonio__valoracion {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-bottom: .75rem;
+    font-size: 1.1rem;
+}
+.tarjeta-testimonio__viaje {
+    font-size: .85rem;
+    font-weight: 700;
+    color: #0E7F93;
+}
+.etiqueta-verificado {
+    margin-left: auto;
+    padding: .15rem .55rem;
+    border-radius: 1rem;
+    background-color: #E8F8FB;
+    color: #0E7F93;
+    font-size: .75rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
 .tarjeta-testimonio blockquote::before {
     content: '“';

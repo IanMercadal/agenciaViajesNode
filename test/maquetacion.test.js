@@ -22,7 +22,8 @@ test('no se expone la cabecera X-Powered-By', async () => {
 
 test('las tarjetas de testimonios tienen el texto dentro del blockquote', async () => {
     const res = await request(app).get('/testimoniales');
-    assert.match(res.text, /<div class="card tarjeta-testimonio"><div class="card-body"><blockquote class="blockquote"><p>/);
+    assert.match(res.text, /<div class="card tarjeta-testimonio"><div class="card-body"><div class="tarjeta-testimonio__valoracion">/);
+    assert.match(res.text, /<blockquote class="blockquote"><p>/);
     assert.ok(!res.text.includes('class="card body"'));
 });
 

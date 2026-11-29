@@ -1,10 +1,19 @@
+include ./estrellas
+
 .row.testimoniales
     each testimonial in testimoniales
         .col-md-6.col-lg-4.mb-4
             .card.tarjeta-testimonio
                 .card-body
+                    .tarjeta-testimonio__valoracion
+                        +estrellas(testimonial.puntuacion)
+                        if testimonial.viaje
+                            a.tarjeta-testimonio__viaje(href=`/viajes/${testimonial.viaje.slug}`)= testimonial.viaje.titulo
                     blockquote.blockquote
                         p #{testimonial.mensaje}
                         footer.tarjeta-testimonio__autor
                             span.tarjeta-testimonio__iniciales(aria-hidden="true")= iniciales(testimonial.nombre)
                             cite= testimonial.nombre
+                            //- Escrita por un cliente desde su pedido (las de demostración no tienen)
+                            if testimonial.pedido_id
+                                span.etiqueta-verificado(title="Reseña escrita desde una reserva") Cliente verificado
