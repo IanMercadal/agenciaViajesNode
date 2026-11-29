@@ -3,6 +3,7 @@ import { requiereAdmin } from '../middlewares/auth.js';
 import {
     listado, formularioNuevo, crear, formularioEditar, actualizar, eliminar
 } from '../controllers/adminViajesController.js';
+import { listadoPedidos } from '../controllers/adminPedidosController.js';
 
 // Panel de administración: todas las rutas exigen rol admin
 const router = express.Router();
@@ -20,5 +21,8 @@ router.post('/viajes/nuevo', crear);
 router.get('/viajes/:id/editar', formularioEditar);
 router.post('/viajes/:id/editar', actualizar);
 router.post('/viajes/:id/eliminar', eliminar);
+
+// Pedidos
+router.get('/pedidos', listadoPedidos);
 
 export default router;

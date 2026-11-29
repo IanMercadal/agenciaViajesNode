@@ -1,0 +1,32 @@
+extends ../layout/index
+
+block contenido
+    main.container.mt-5.mb-5
+        h1.mb-4= pagina
+
+        if pedidos.length
+            .table-responsive
+                table.table.table-hover.tabla-admin
+                    thead
+                        tr
+                            th Fecha
+                            th Cliente
+                            th Viaje
+                            th.text-right Plazas
+                            th.text-right Total
+                    tbody
+                        each pedido in pedidos
+                            tr
+                                td.text-nowrap= formatearFecha(pedido.creado_en)
+                                td
+                                    | #{pedido.usuario.nombre}
+                                    br
+                                    small.text-muted= pedido.usuario.email
+                                td
+                                    a(href=`/viajes/${pedido.viaje.slug}`)= pedido.viaje.titulo
+                                td.text-right= pedido.plazas
+                                td.text-right.text-nowrap= formatearPrecio(pedido.total)
+        else
+            p.text-center.mt-5 Todavía no hay pedidos.
+
+        a(href="/admin") ← Volver al panel

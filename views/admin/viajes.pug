@@ -8,6 +8,8 @@ block contenido
 
         if aviso
             .alert.alert-success.aviso-admin= aviso
+        if error
+            .alert.alert-danger.aviso-admin= error
 
         if viajes.length
             .table-responsive

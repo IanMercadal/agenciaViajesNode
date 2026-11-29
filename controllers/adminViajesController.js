@@ -1,4 +1,4 @@
-import { ValidationError, UniqueConstraintError } from 'sequelize';
+import { ValidationError, UniqueConstraintError, ForeignKeyConstraintError } from 'sequelize';
 import { Viaje } from '../models/Viaje.js';
 import {
     generarSlug, imagenesDisponibles, fechaDesdeFormulario, fechaParaFormulario
@@ -75,7 +75,10 @@ export const listado = async (req, res) => {
     res.render('admin/viajes', {
         pagina: 'Gestionar viajes',
         viajes,
-        aviso: AVISOS[req.query.ok]
+        aviso: AVISOS[req.query.ok],
+        error: req.query.error === 'con-pedidos'
+            ? 'No se puede eliminar un viaje que tiene pedidos'
+            : null
     });
 };
 
@@ -163,6 +166,12 @@ export const eliminar = async (req, res, next) => {
     const viaje = await buscarViaje(req.params.id);
     if (!viaje) return next();
 
-    await viaje.destroy();
+    try {
+        await viaje.destroy();
+    } catch (error) {
+        // La BD impide borrar un viaje con pedidos (ON DELETE RESTRICT)
+        if (!(error instanceof ForeignKeyConstraintError)) throw error;
+        return res.redirect('/admin/viajes?error=con-pedidos');
+    }
     res.redirect('/admin/viajes?ok=eliminado');
 };
