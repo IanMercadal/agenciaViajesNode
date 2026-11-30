@@ -1,4 +1,4 @@
-import { Viaje, Salida, Testimonial } from '../models/asociaciones.js';
+import { Viaje, Salida, Testimonial, ViajeImagen } from '../models/asociaciones.js';
 import { fn, col } from 'sequelize';
 import { UMBRAL_POCAS_PLAZAS } from '../utils/formato.js';
 import { PLAZAS_POR_PEDIDO, PLAZAS_POR_CLIENTE } from '../models/Pedido.js';
@@ -126,9 +126,11 @@ export const datosDeFicha = async (slug, usuario = null, salidaId = null) => {
     const salida = elegirSalida(salidas, salidaId);
 
     const esCliente = usuario?.rol === 'cliente';
-    const [{ valoracion, resenas }, yaReservadas] = await Promise.all([
+    const [{ valoracion, resenas }, yaReservadas, imagenes] = await Promise.all([
         resenasDelViaje(viaje.id),
-        esCliente && salida ? plazasDelCliente(usuario.id, salida.id) : 0
+        esCliente && salida ? plazasDelCliente(usuario.id, salida.id) : 0,
+        // Galería: las imágenes secundarias, en su orden
+        ViajeImagen.findAll({ where: { viaje_id: viaje.id }, order: [['orden', 'ASC'], ['id', 'ASC']] })
     ]);
     const puedeReservar = Math.max(PLAZAS_POR_CLIENTE - yaReservadas, 0);
 
@@ -138,6 +140,7 @@ export const datosDeFicha = async (slug, usuario = null, salidaId = null) => {
         salidas,
         salida,
         imagenGrande: nombreImagenGrande(viaje.imagen),
+        imagenes,
         pocasPlazas: salida ? salida.disponibles <= UMBRAL_POCAS_PLAZAS : false,
         umbralPocasPlazas: UMBRAL_POCAS_PLAZAS,
         maxPlazas: salida ? Math.min(PLAZAS_POR_PEDIDO.max, puedeReservar, salida.disponibles) : 0,

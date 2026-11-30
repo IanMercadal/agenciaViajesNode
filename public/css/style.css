@@ -1234,3 +1234,111 @@ header .nav .btn-cuenta--contorno:hover,
 .form-galeria {
     max-width: 36rem;
 }
+
+/* ── Galería y visor en la ficha del viaje ── */
+.ficha-foto__enlace {
+    display: block;
+    cursor: zoom-in;
+}
+.ficha-galeria {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .5rem;
+    margin: .5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+.ficha-galeria__enlace {
+    display: block;
+    cursor: zoom-in;
+}
+.ficha-galeria__enlace img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: .5rem;
+    transition: opacity .2s;
+}
+.ficha-galeria__enlace:hover img,
+.ficha-galeria__enlace:focus img {
+    opacity: .8;
+}
+.visor {
+    width: min(92vw, 1100px);
+    max-height: 92vh;
+    padding: 2.5rem 3.5rem 1rem;
+    border: 0;
+    border-radius: .8rem;
+    background-color: #111;
+    color: white;
+}
+.visor::backdrop {
+    background-color: rgba(0, 0, 0, .8);
+}
+.visor__figura {
+    margin: 0;
+}
+.visor__imagen {
+    display: block;
+    width: 100%;
+    max-height: 75vh;
+    object-fit: contain;
+}
+.visor__pie {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: .75rem;
+    font-size: .95rem;
+}
+.visor__contador {
+    color: #bbb;
+    white-space: nowrap;
+}
+.visor__cerrar,
+.visor__anterior,
+.visor__siguiente {
+    position: absolute;
+    background: none;
+    border: 0;
+    color: white;
+    font-size: 2.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.visor__cerrar {
+    top: .4rem;
+    right: .9rem;
+}
+.visor__anterior,
+.visor__siguiente {
+    top: 50%;
+    transform: translateY(-50%);
+    padding: .5rem;
+}
+.visor__anterior {
+    left: .4rem;
+}
+.visor__siguiente {
+    right: .4rem;
+}
+.visor__cerrar:hover,
+.visor__anterior:hover,
+.visor__siguiente:hover,
+.visor__cerrar:focus,
+.visor__anterior:focus,
+.visor__siguiente:focus {
+    color: #15B9D5;
+}
+@media (max-width: 575.98px) {
+    .visor {
+        padding: 2.5rem 1rem 3.2rem;
+    }
+    .visor__anterior,
+    .visor__siguiente {
+        top: auto;
+        bottom: .2rem;
+        transform: none;
+    }
+}

@@ -15,12 +15,34 @@ block contenido
                         li(aria-current="page")= viaje.titulo
 
                 .row.mt-4
-                    //- Foto (con aviso si quedan pocas plazas en la salida elegida: dato real)
+                    //- Foto principal (con aviso si quedan pocas plazas en la salida elegida: dato real)
+                    //- y, debajo, la galería. Sin JavaScript cada foto es un enlace a la imagen;
+                    //- con JavaScript se abren todas en el visor (public/js/galeria.js).
                     .col-md-5.mb-4.mb-md-0
                         .ficha-foto
-                            img(src=`/img/destinos/${imagenGrande}`, alt=viaje.titulo)
+                            if imagenes.length
+                                a.ficha-foto__enlace(href=`/img/destinos/${imagenGrande}` data-galeria)
+                                    img(src=`/img/destinos/${imagenGrande}`, alt=viaje.titulo)
+                            else
+                                img(src=`/img/destinos/${imagenGrande}`, alt=viaje.titulo)
                             if pocasPlazas
                                 span.ficha-foto__aviso= salida.disponibles > 0 ? 'Quedan pocas plazas' : 'Completo'
+                        if imagenes.length
+                            ul.ficha-galeria(aria-label=`Más fotos de ${viaje.titulo}`)
+                                each imagen in imagenes
+                                    li
+                                        a.ficha-galeria__enlace(href=`/img/${imagen.ruta}` data-galeria)
+                                            img(src=`/img/${imagen.ruta}` alt=imagen.alt loading="lazy")
+                            dialog#visor.visor(aria-label=`Fotos de ${viaje.titulo}`)
+                                button.visor__cerrar(type="button" aria-label="Cerrar") ×
+                                figure.visor__figura
+                                    img.visor__imagen(src=`/img/destinos/${imagenGrande}` alt=viaje.titulo)
+                                    figcaption.visor__pie
+                                        span.visor__texto= viaje.titulo
+                                        span.visor__contador(aria-live="polite")
+                                button.visor__anterior(type="button" aria-label="Foto anterior") ‹
+                                button.visor__siguiente(type="button" aria-label="Foto siguiente") ›
+                            script(src="/js/galeria.js" defer)
 
                     //- Información
                     .col-md-7.pl-md-5
