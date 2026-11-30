@@ -11,6 +11,7 @@ USE agencia_viajes;
 
 -- 3. Borrar las tablas si existen: el script deja la BD en su estado inicial
 --    (en orden inverso a sus claves ajenas: testimoniales -> pedidos -> viajes/usuarios)
+DROP TABLE IF EXISTS viaje_imagenes;
 DROP TABLE IF EXISTS testimoniales;
 DROP TABLE IF EXISTS pedidos;
 DROP TABLE IF EXISTS salidas;
@@ -96,6 +97,24 @@ CREATE TABLE testimoniales (
     CONSTRAINT ck_testimoniales_puntuacion CHECK (puntuacion BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 8. Crear tabla viaje_imagenes (galería: las imágenes secundarias de cada viaje;
+--    la principal es viajes.imagen). ruta: 'galeria/…' (de ejemplo, en el repo) o
+--    'subidas/…' (subidas desde el panel, con nombre aleatorio). Hasta 4 por viaje
+--    (orden 0-3); el límite y el orden sin huecos los mantiene el servidor con el
+--    viaje bloqueado. Borrar un viaje borra su galería.
+CREATE TABLE viaje_imagenes (
+    id          INT UNSIGNED     AUTO_INCREMENT PRIMARY KEY,
+    viaje_id    INT UNSIGNED     NOT NULL,
+    ruta        VARCHAR(255)     NOT NULL,
+    alt         VARCHAR(160)     NOT NULL,
+    orden       TINYINT UNSIGNED NOT NULL,
+    creado_en   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY ix_viaje_imagenes_viaje_orden (viaje_id, orden),
+    CONSTRAINT fk_viaje_imagenes_viaje FOREIGN KEY (viaje_id) REFERENCES viajes(id) ON DELETE CASCADE,
+    CONSTRAINT ck_viaje_imagenes_orden CHECK (orden BETWEEN 0 AND 3),
+    CONSTRAINT ck_viaje_imagenes_alt   CHECK (CHAR_LENGTH(alt) >= 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Viajes (el producto). Sus fechas, precios y plazas van en salidas
 INSERT INTO viajes (titulo, imagen, descripcion, slug) VALUES
 ('Viaje a Canadá', 'destinos_canada.jpg', 'Descubre la magia de Canadá, un destino donde la naturaleza y las grandes ciudades se unen para ofrecer experiencias inolvidables. Desde sus impresionantes montañas y lagos cristalinos hasta ciudades llenas de vida como Toronto, Vancouver y Montreal, cada rincón te sorprenderá. Un lugar perfecto para los amantes de la aventura, los paisajes y la cultura.', 'viaje-a-canada'),
@@ -156,6 +175,36 @@ INSERT INTO testimoniales (viaje_id, nombre, puntuacion, mensaje, creado_en) VAL
 (@roma, 'Bruno Morales', FLOOR(3 + RAND() * 3), 'El Vaticano y la Capilla Sixtina son imperdibles. Excelente viaje.', NOW() - INTERVAL 9 DAY),
 (@roma, 'Renata Luna', FLOOR(3 + RAND() * 3), 'Roma enamora. Caminar por sus calles es retroceder en el tiempo.', NOW() - INTERVAL 6 DAY),
 (@roma, 'Cristóbal Ramos', FLOOR(3 + RAND() * 3), 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
+
+-- Galería de ejemplo: 4 imágenes secundarias por viaje. PROVISIONALES: son copias
+-- de la imagen principal; para usar las definitivas basta con sustituir los
+-- archivos de public/img/galeria/ (mismo nombre) y actualizar aquí los textos
+-- alternativos para que describan cada foto.
+INSERT INTO viaje_imagenes (viaje_id, ruta, alt, orden) VALUES
+(@canada, 'galeria/canada-1.jpg', 'Viaje a Canadá, foto 1 de 4', 0),
+(@canada, 'galeria/canada-2.jpg', 'Viaje a Canadá, foto 2 de 4', 1),
+(@canada, 'galeria/canada-3.jpg', 'Viaje a Canadá, foto 3 de 4', 2),
+(@canada, 'galeria/canada-4.jpg', 'Viaje a Canadá, foto 4 de 4', 3),
+(@grecia, 'galeria/grecia-1.jpg', 'Viaje a Grecia, foto 1 de 4', 0),
+(@grecia, 'galeria/grecia-2.jpg', 'Viaje a Grecia, foto 2 de 4', 1),
+(@grecia, 'galeria/grecia-3.jpg', 'Viaje a Grecia, foto 3 de 4', 2),
+(@grecia, 'galeria/grecia-4.jpg', 'Viaje a Grecia, foto 4 de 4', 3),
+(@londres, 'galeria/londres-1.jpg', 'Viaje a Londres, foto 1 de 4', 0),
+(@londres, 'galeria/londres-2.jpg', 'Viaje a Londres, foto 2 de 4', 1),
+(@londres, 'galeria/londres-3.jpg', 'Viaje a Londres, foto 3 de 4', 2),
+(@londres, 'galeria/londres-4.jpg', 'Viaje a Londres, foto 4 de 4', 3),
+(@paris, 'galeria/paris-1.jpg', 'Viaje a París, foto 1 de 4', 0),
+(@paris, 'galeria/paris-2.jpg', 'Viaje a París, foto 2 de 4', 1),
+(@paris, 'galeria/paris-3.jpg', 'Viaje a París, foto 3 de 4', 2),
+(@paris, 'galeria/paris-4.jpg', 'Viaje a París, foto 4 de 4', 3),
+(@rio, 'galeria/rio-1.jpg', 'Viaje a Río de Janeiro, foto 1 de 4', 0),
+(@rio, 'galeria/rio-2.jpg', 'Viaje a Río de Janeiro, foto 2 de 4', 1),
+(@rio, 'galeria/rio-3.jpg', 'Viaje a Río de Janeiro, foto 3 de 4', 2),
+(@rio, 'galeria/rio-4.jpg', 'Viaje a Río de Janeiro, foto 4 de 4', 3),
+(@roma, 'galeria/roma-1.jpg', 'Viaje a Roma, foto 1 de 4', 0),
+(@roma, 'galeria/roma-2.jpg', 'Viaje a Roma, foto 2 de 4', 1),
+(@roma, 'galeria/roma-3.jpg', 'Viaje a Roma, foto 3 de 4', 2),
+(@roma, 'galeria/roma-4.jpg', 'Viaje a Roma, foto 4 de 4', 3);
 
 -- Salidas: fechas relativas al día en que se ejecuta el script. Tres futuras por
 -- viaje (la del medio, temporada alta, más cara) y una de Grecia ya terminada.
