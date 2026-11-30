@@ -58,3 +58,20 @@ export const conPagina = (url, valor) => {
     if (pagina === 1) return url;
     return `${url}${url.includes('?') ? '&' : '?'}pagina=${pagina}`;
 };
+
+/**
+ * URL de la página n de un listado. Opciones:
+ *  - parametro: nombre del parámetro de página (por defecto 'pagina')
+ *  - conservar: otros parámetros que se mantienen (los vacíos se omiten)
+ *  - ancla: fragmento que se añade al final (p. ej. '#opiniones')
+ * La página 1 no lleva el parámetro, para que sólo tenga una URL.
+ */
+export const enlacePagina = (ruta, n, { parametro = 'pagina', conservar = {}, ancla = '' } = {}) => {
+    const parametros = new URLSearchParams();
+    for (const [nombre, valor] of Object.entries(conservar)) {
+        if (valor !== undefined && valor !== null && valor !== '') parametros.set(nombre, String(valor));
+    }
+    if (n > 1) parametros.set(parametro, String(n));
+    const consulta = parametros.toString();
+    return `${ruta}${consulta ? `?${consulta}` : ''}${ancla}`;
+};

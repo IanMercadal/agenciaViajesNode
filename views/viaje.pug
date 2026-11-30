@@ -2,6 +2,7 @@ extends ./layout/index
 include ./layout/seccion
 include ./layout/iconos
 include ./layout/estrellas
+include ./layout/paginacion
 
 block contenido
     - const dias = salida ? duracionEnDias(salida.fecha_ida, salida.fecha_vuelta) : null
@@ -158,12 +159,12 @@ block contenido
         //- Opiniones de este viaje (las 3 más recientes)
         section#opiniones.seccion
             .container
-                +cabeceraSeccion('lo que dicen', 'Opiniones del viaje')
+                +cabeceraSeccion('lo que dicen', valoracion.total ? `Opiniones del viaje (${valoracion.total})` : 'Opiniones del viaje')
                 if resenas.length
                     - testimoniales = resenas
                     include ./layout/bloque_testimoniales
-                    .text-center
-                        +enlaceSeccion('Leer todas las opiniones', '/testimoniales')
+                    //- De 3 en 3 en la propia ficha: se conserva la fecha elegida y se vuelve a esta sección
+                    +paginacion(paginacionOpiniones, { parametro: 'opiniones', conservar: { salida: salidaEnUrl }, ancla: '#opiniones', etiqueta: 'Páginas de opiniones' })
                 else
                     p.text-center.text-muted Aún no hay reseñas de este viaje. ¡Reserva y cuéntanos tu experiencia!
 

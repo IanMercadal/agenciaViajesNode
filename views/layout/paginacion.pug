@@ -1,9 +1,12 @@
 //- Paginador: enlaces normales (?pagina=N), sin JavaScript. No aparece con una sola página.
 //- La página 1 enlaza a la ruta sin parámetro, para que sólo tenga una URL.
-mixin paginacion(p)
+//- Opciones (todas opcionales, ver enlacePagina en utils/paginacion.js):
+//-   parametro, conservar, ancla y etiqueta (aria-label del nav, por defecto "Paginación")
+mixin paginacion(p, opciones)
     if p && p.totalPaginas > 1
-        - const enlace = n => n === 1 ? rutaActual : `${rutaActual}?pagina=${n}`
-        nav.paginacion(aria-label="Paginación")
+        - const opts = opciones || {}
+        - const enlace = n => enlacePagina(rutaActual, n, opts)
+        nav.paginacion(aria-label=opts.etiqueta || "Paginación")
             ul.paginacion__lista
                 li
                     if p.hayAnterior

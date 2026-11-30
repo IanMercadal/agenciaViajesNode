@@ -7,7 +7,7 @@ import { viajesEnVenta, salidasFuturas, SALIDA_FUTURA } from '../servicios/catal
 import { leerPagina, paginar, consultaPaginada } from '../utils/paginacion.js';
 
 // Elementos por página de los listados públicos
-export const POR_PAGINA = { viajes: 9, testimoniales: 9 };
+export const POR_PAGINA = { viajes: 9, testimoniales: 9, opiniones: 3 };
 
 // Los errores de las funciones async los recoge Express 5 y llegan al
 // middleware de errores de app.js
@@ -78,24 +78,23 @@ const paginaTestimoniales = async (req, res) => {
     });
 };
 
-// Valoración media de un viaje y sus 3 reseñas más recientes (sin el viaje:
-// en su propia ficha el enlace sobra)
-const resenasDelViaje = async viajeId => {
-    const [resumen, recientes] = await Promise.all([
+// Valoración media de un viaje y una página de sus reseñas, de 3 en 3 y las más
+// recientes primero (sin el viaje: en su propia ficha el enlace sobra)
+const resenasDelViaje = async (viajeId, pagina = 1) => {
+    const [resumen, { filas, paginacion }] = await Promise.all([
         Testimonial.findOne({
             attributes: [[fn('AVG', col('puntuacion')), 'media'], [fn('COUNT', col('id')), 'total']],
             where: { viaje_id: viajeId },
             raw: true
         }),
-        Testimonial.findAll({
+        consultaPaginada(Testimonial, {
             where: { viaje_id: viajeId },
-            order: [['creado_en', 'DESC'], ['id', 'DESC']],
-            limit: 3
-        })
+            order: [['creado_en', 'DESC'], ['id', 'DESC']]
+        }, { pagina, porPagina: POR_PAGINA.opiniones })
     ]);
     const total = Number(resumen?.total ?? 0);
     const media = total > 0 ? Math.round(Number(resumen.media) * 10) / 10 : null; // un decimal
-    return { valoracion: { total, media }, resenas: recientes };
+    return { valoracion: { total, media }, resenas: filas, paginacionOpiniones: paginacion };
 };
 
 // La versión grande de cada imagen lleva el sufijo _ln antes de la extensión:
@@ -113,7 +112,7 @@ const elegirSalida = (salidas, salidaId) =>
 // Datos de la ficha de un viaje (también los usa la reserva para volver a
 // mostrar la ficha con un error). null si el slug no existe. Si la ve un
 // cliente, el máximo a reservar descuenta las plazas que ya tiene en la salida.
-export const datosDeFicha = async (slug, usuario = null, salidaId = null) => {
+export const datosDeFicha = async (slug, usuario = null, salidaId = null, paginaOpiniones = 1) => {
     // El viaje y hasta 3 destinos más en venta para "Otros destinos", en paralelo
     const [viaje, otrosViajes] = await Promise.all([
         Viaje.findOne({ where: { slug } }),
@@ -126,8 +125,8 @@ export const datosDeFicha = async (slug, usuario = null, salidaId = null) => {
     const salida = elegirSalida(salidas, salidaId);
 
     const esCliente = usuario?.rol === 'cliente';
-    const [{ valoracion, resenas }, yaReservadas, imagenes] = await Promise.all([
-        resenasDelViaje(viaje.id),
+    const [{ valoracion, resenas, paginacionOpiniones }, yaReservadas, imagenes] = await Promise.all([
+        resenasDelViaje(viaje.id, paginaOpiniones),
         esCliente && salida ? plazasDelCliente(usuario.id, salida.id) : 0,
         // Galería: las imágenes secundarias, en su orden
         ViajeImagen.findAll({ where: { viaje_id: viaje.id }, order: [['orden', 'ASC'], ['id', 'ASC']] })
@@ -148,13 +147,16 @@ export const datosDeFicha = async (slug, usuario = null, salidaId = null) => {
         limiteAlcanzado: esCliente && puedeReservar === 0,
         valoracion,
         resenas,
+        paginacionOpiniones,
+        // La fecha elegida en la URL (sólo si es válida), para conservarla al pasar de página
+        salidaEnUrl: salida && String(salida.id) === String(salidaId ?? '') ? salida.id : null,
         otrosViajes
     };
 };
 
 // Muestra viaje por su slug (y la salida elegida con ?salida=ID)
 const paginaDetalleViaje = async (req, res, next) => {
-    const datos = await datosDeFicha(req.params.slug, req.usuario, req.query.salida);
+    const datos = await datosDeFicha(req.params.slug, req.usuario, req.query.salida, leerPagina(req.query.opiniones));
 
     // Slug inexistente -> 404
     if (!datos) {

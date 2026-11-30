@@ -182,3 +182,15 @@ test('borrar una reseña desde la página 2 del panel vuelve a la página 2', as
     assert.equal(res.headers.location, `/admin/resenas?ok=eliminada&pagina=${ultima}`);
     assert.equal(await Testimonial.findByPk(resena.id), null);
 });
+
+test('enlacePagina compone la URL con el parámetro, lo que se conserva y el ancla', async () => {
+    const { enlacePagina } = await import('../utils/paginacion.js');
+    assert.equal(enlacePagina('/testimoniales', 1), '/testimoniales');
+    assert.equal(enlacePagina('/testimoniales', 3), '/testimoniales?pagina=3', 'sin opciones, como siempre');
+    const opciones = { parametro: 'opiniones', ancla: '#opiniones' };
+    assert.equal(enlacePagina('/viajes/roma', 1, opciones), '/viajes/roma#opiniones');
+    assert.equal(enlacePagina('/viajes/roma', 2, opciones), '/viajes/roma?opiniones=2#opiniones');
+    assert.equal(enlacePagina('/viajes/roma', 2, { ...opciones, conservar: { salida: 12, vacio: '', nulo: null } }),
+        '/viajes/roma?salida=12&opiniones=2#opiniones');
+    assert.equal(enlacePagina('/x', 2, { conservar: { q: 'a&b=c' } }), '/x?q=a%26b%3Dc&pagina=2', 'escapa los valores');
+});
