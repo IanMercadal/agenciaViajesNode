@@ -25,19 +25,39 @@ export const nuevoTokenCsrf = req => {
     return req.session.csrfToken;
 };
 
-const tokensIguales = (a, b) =>
-    typeof a === 'string' && typeof b === 'string' && a.length === b.length &&
-    timingSafeEqual(Buffer.from(a), Buffer.from(b));
+// Se comparan los bytes: con caracteres no ASCII, dos textos de igual longitud
+// pueden ocupar distinto número de bytes (y timingSafeEqual lanzaría un error)
+const tokensIguales = (a, b) => {
+    if (typeof a !== 'string' || typeof b !== 'string') return false;
+    const [bytesA, bytesB] = [Buffer.from(a), Buffer.from(b)];
+    return bytesA.length === bytesB.length && timingSafeEqual(bytesA, bytesB);
+};
+
+const csrfNoValido = () => Object.assign(new Error('Token CSRF ausente o no válido'), { status: 403 });
+
+// Rutas que reciben archivos (formularios multipart/form-data). Su cuerpo aún no se
+// ha leído en este punto, así que el token se comprueba en la propia ruta, con
+// verificarCsrf, después de recibir el archivo en memoria (sin escribirlo en disco).
+export const RUTAS_CON_ARCHIVO = [/^\/admin\/viajes\/\d+\/galeria$/];
 
 // Protección CSRF: un token por sesión que todos los formularios POST deben reenviar
 // en el campo oculto _csrf. Sin él (o distinto) -> 403.
 export const csrf = (req, res, next) => {
     res.locals.csrfToken = req.session.csrfToken ?? nuevoTokenCsrf(req);
 
-    if (req.method === 'POST' && !tokensIguales(req.body?._csrf, req.session.csrfToken)) {
-        const error = new Error('Token CSRF ausente o no válido');
-        error.status = 403;
-        return next(error);
+    if (req.method !== 'POST') return next();
+
+    // Salvaguarda: un formulario con archivo sólo pasa hacia las rutas que comprueban
+    // el token por su cuenta; en cualquier otra ruta se rechaza
+    if (req.is('multipart/form-data')) {
+        return RUTAS_CON_ARCHIVO.some(ruta => ruta.test(req.path)) ? next() : next(csrfNoValido());
     }
+
+    if (!tokensIguales(req.body?._csrf, req.session.csrfToken)) return next(csrfNoValido());
     next();
 };
+
+// Comprobación del token en las rutas de RUTAS_CON_ARCHIVO, después de multer
+export const verificarCsrf = (req, res, next) => (
+    tokensIguales(req.body?._csrf, req.session.csrfToken) ? next() : next(csrfNoValido())
+);

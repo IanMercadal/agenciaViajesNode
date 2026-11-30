@@ -9,3 +9,6 @@ compose.yaml
 docs
 db
 README.md
+
+# Imágenes subidas en local: no entran en la imagen
+public/img/subidas

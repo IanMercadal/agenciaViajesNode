@@ -33,6 +33,10 @@ services:
       BD_HOST: db
       BD_PORT: 3306
       SESSION_SECRET: clave-de-ejemplo-solo-para-uso-local
+    volumes:
+      # Imágenes subidas a la galería: sobreviven a "docker compose up --build".
+      # "docker compose down -v" las borra, igual que los datos de ejemplo.
+      - subidas:/app/public/img/subidas
     ports:
       - "${APP_PORT:-4000}:4000"
     depends_on:
@@ -42,3 +46,4 @@ services:
 
 volumes:
   db_data:
+  subidas:

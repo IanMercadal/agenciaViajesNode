@@ -1,0 +1,62 @@
+extends ../layout/index
+
+block contenido
+    main.container.mt-5.mb-5
+        h1.mb-1= pagina
+        p.text-muted.mb-4
+            | #{viaje.titulo} · #{imagenes.length} de #{max} imágenes secundarias
+
+        if aviso
+            .alert.alert-success.aviso-admin= aviso
+        if errores
+            each error in errores
+                .alert.alert-danger.aviso-admin= error
+
+        //- La principal no se gestiona aquí: es la imagen del viaje
+        .galeria-admin__principal.mb-4
+            img(src=`/img/destinos/${viaje.imagen}` alt="")
+            p.mb-0
+                strong Imagen principal
+                br
+                small.text-muted
+                    | Se cambia al #[a(href=`/admin/viajes/${viaje.id}/editar`) editar el viaje].
+
+        if imagenes.length
+            ol.galeria-admin
+                each imagen, i in imagenes
+                    li.galeria-admin__item
+                        img.galeria-admin__miniatura(src=`/img/${imagen.ruta}` alt=imagen.alt loading="lazy")
+                        .galeria-admin__datos
+                            strong Foto #{i + 1}
+                            p.mb-0= imagen.alt
+                        .galeria-admin__acciones
+                            form.form-admin-inline(action=`/admin/imagenes/${imagen.id}/subir` method="POST")
+                                input(type="hidden" name="_csrf" value=csrfToken)
+                                button.btn-admin.btn-admin--contorno(type="submit" disabled=i === 0 aria-label=`Subir la foto ${i + 1}` title="Subir") ↑
+                            form.form-admin-inline(action=`/admin/imagenes/${imagen.id}/bajar` method="POST")
+                                input(type="hidden" name="_csrf" value=csrfToken)
+                                button.btn-admin.btn-admin--contorno(type="submit" disabled=i === imagenes.length - 1 aria-label=`Bajar la foto ${i + 1}` title="Bajar") ↓
+                            //- El texto de confirmación va en un atributo (escapado por Pug), no dentro del JS
+                            form.form-admin-inline(action=`/admin/imagenes/${imagen.id}/eliminar` method="POST" data-confirmacion=`¿Eliminar la foto ${i + 1} de la galería? Esta acción no se puede deshacer.` onsubmit="return confirm(this.dataset.confirmacion)")
+                                input(type="hidden" name="_csrf" value=csrfToken)
+                                button.btn-admin(type="submit") Eliminar
+        else
+            p.mt-4 Este viaje todavía no tiene imágenes secundarias.
+
+        if imagenes.length < max
+            h2.h4.mt-5 Subir una imagen
+            form.form-galeria(action=`/admin/viajes/${viaje.id}/galeria` method="POST" enctype="multipart/form-data")
+                input(type="hidden" name="_csrf" value=csrfToken)
+                .form-group
+                    label(for="imagen") Imagen
+                    input#imagen.form-control-file(type="file" name="imagen" accept="image/jpeg,image/png,image/webp" required aria-describedby="ayuda-imagen")
+                    small#ayuda-imagen.form-text.text-muted JPG, PNG o WebP de 2 MB como máximo. Recomendado: 1600 px de ancho.
+                .form-group
+                    label(for="alt") Texto alternativo
+                    input#alt.form-control(type="text" name="alt" value=alt minlength="5" maxlength="160" required aria-describedby="ayuda-alt")
+                    small#ayuda-alt.form-text.text-muted Describe la foto para quien no puede verla (entre 5 y 160 caracteres).
+                button.btn-admin(type="submit") Subir imagen
+        else
+            .alert.alert-info.aviso-admin.mt-4 Galería completa: elimina una imagen para subir otra.
+
+        a(href="/admin/viajes") ← Volver a los viajes

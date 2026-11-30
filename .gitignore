@@ -1,2 +1,5 @@
 node_modules
 variables.env
+# Imágenes subidas desde el panel (se conserva la carpeta)
+public/img/subidas/*
+!public/img/subidas/.gitkeep

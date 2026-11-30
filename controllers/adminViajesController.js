@@ -2,6 +2,7 @@ import { ValidationError, UniqueConstraintError, ForeignKeyConstraintError } fro
 import { Viaje, Salida } from '../models/asociaciones.js';
 import { SALIDA_FUTURA } from '../servicios/catalogo.js';
 import { generarSlug, imagenesDisponibles } from '../utils/viajes.js';
+import { rutasSubidasDe, borrarArchivos } from '../servicios/galeria.js';
 
 // Gestión de viajes (el producto) desde el panel de administración.
 // Sus fechas, precios y plazas se gestionan en sus salidas (adminSalidasController).
@@ -157,6 +158,8 @@ export const eliminar = async (req, res, next) => {
     const viaje = await buscarViaje(req.params.id);
     if (!viaje) return next();
 
+    // Su galería se borra en cascada en la BD; los archivos subidos, después
+    const subidas = await rutasSubidasDe(viaje.id);
     try {
         await viaje.destroy();
     } catch (error) {
@@ -164,5 +167,6 @@ export const eliminar = async (req, res, next) => {
         if (!(error instanceof ForeignKeyConstraintError)) throw error;
         return res.redirect('/admin/viajes?error=con-salidas');
     }
+    await borrarArchivos(subidas);
     res.redirect('/admin/viajes?ok=eliminado');
 };

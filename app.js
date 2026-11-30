@@ -8,6 +8,7 @@ import {
 } from './utils/formato.js';
 import { estadoHttpDelError } from './utils/errores.js';
 import { cargarUsuario, csrf } from './middlewares/sesion.js';
+import { carpetaSubidas } from './servicios/galeria.js';
 import './models/asociaciones.js'; // relaciones entre modelos
 
 if (!process.env.SESSION_SECRET) {
@@ -45,7 +46,9 @@ app.use((req, res, next) => {
 // No hay API JSON, así que no se registra express.json().
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Carpeta pública (antes de la sesión: los estáticos no la necesitan)
+// Carpeta pública (antes de la sesión: los estáticos no la necesitan). Las imágenes
+// subidas a la galería pueden vivir en otra carpeta (volumen de Docker, tests).
+app.use('/img/subidas', express.static(carpetaSubidas()));
 app.use(express.static('./public'));
 
 // Sesión en una cookie firmada: sólo guarda el id del usuario y el token CSRF

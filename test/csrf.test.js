@@ -55,3 +55,11 @@ test('un POST con el token de su sesión se acepta', async () => {
     const res = await agente.post(RUTA).type('form').send({ ...datos, _csrf: token });
     assert.equal(res.status, 302);
 });
+
+test('un token con caracteres no ASCII de la misma longitud da 403, no 500', async (t) => {
+    silenciarLogs(t);
+    const { agente } = await conCsrf();
+    // 64 caracteres, pero más de 64 bytes
+    const res = await agente.post(RUTA).type('form').send({ ...datos, _csrf: 'ñ'.repeat(64) });
+    assert.equal(res.status, 403);
+});

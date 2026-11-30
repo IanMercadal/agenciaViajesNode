@@ -1185,3 +1185,52 @@ header .nav .btn-cuenta--contorno:hover,
 .paginacion__hueco {
     color: #777;
 }
+
+/* ── Galería en el panel ── */
+.galeria-admin__principal {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.galeria-admin__principal img {
+    width: 120px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: .5rem;
+}
+.galeria-admin {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.galeria-admin__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: .75rem 0;
+    border-top: 1px solid #dee2e6;
+}
+.galeria-admin__miniatura {
+    width: 120px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: .5rem;
+}
+.galeria-admin__datos {
+    flex: 1 1 12rem;
+}
+.galeria-admin__acciones {
+    display: flex;
+    gap: .4rem;
+}
+.galeria-admin__acciones .form-admin-inline {
+    margin: 0;
+}
+.galeria-admin__acciones .btn-admin:disabled {
+    opacity: .35;
+    cursor: default;
+}
+.form-galeria {
+    max-width: 36rem;
+}

@@ -1,3 +1,6 @@
+import os from 'node:os';
+import path from 'node:path';
+
 // Configuración común de los tests.
 // Debe importarse ANTES que la app: fija las variables de la BD antes de que
 // config/db.js cree la conexión (dotenv no sobrescribe variables ya definidas).
@@ -9,6 +12,8 @@ process.env.BD_PASS ??= 'agencia';
 process.env.BD_HOST ??= '127.0.0.1';
 process.env.BD_PORT ??= '3307';
 process.env.SESSION_SECRET ??= 'clave-de-ejemplo-para-tests';
+// Las imágenes subidas en los tests van a una carpeta temporal (se borra al terminar)
+process.env.CARPETA_SUBIDAS ??= path.join(os.tmpdir(), 'agencia-viajes-subidas-test');
 
 // Dominio de los correos creados por los tests, para poder limpiarlos
 export const DOMINIO_TEST = '@test.local';
