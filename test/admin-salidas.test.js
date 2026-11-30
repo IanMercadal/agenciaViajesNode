@@ -162,7 +162,7 @@ test('el listado de viajes muestra la próxima salida y cuántas hay, con enlace
     const { agente } = await agenteConSesion(app, 'admin@agencia.test');
     const html = (await agente.get('/admin/viajes')).text;
     assert.match(html, /<th>Próxima salida<\/th><th class="text-right">Salidas futuras<\/th>/);
-    assert.ok(html.includes(`<a class="btn-admin" href="/admin/viajes/${canada.id}/salidas">Salidas</a>`));
+    assert.ok(html.includes(`<a class="btn-admin btn-admin--destacado" href="/admin/viajes/${canada.id}/salidas">Salidas</a>`));
     const fila = html.slice(html.indexOf('href="/viajes/viaje-a-canada"'));
     assert.match(fila, /<td class="text-nowrap">\d+ \w+ \d{4}<\/td><td class="text-right">3<\/td>/);
 });

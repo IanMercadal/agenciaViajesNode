@@ -258,6 +258,17 @@ header .nav .btn-cuenta--contorno:hover,
     border-color: rgb(184, 5, 73);
     text-decoration: none;
 }
+/* Acción principal de navegación (p. ej. "Salidas"): cian oscuro del pie, para no
+   confundirse con el rosa de "Eliminar" y con contraste suficiente para el texto blanco */
+.btn-admin--destacado {
+    background-color: #0E7F93;
+    border-color: #0E7F93;
+}
+.btn-admin--destacado:hover,
+.btn-admin--destacado:focus {
+    background-color: #0A5F6E;
+    border-color: #0A5F6E;
+}
 .btn-admin--contorno {
     color: #15B9D5;
     background-color: transparent;
