@@ -177,13 +177,11 @@ INSERT INTO testimoniales (viaje_id, nombre, puntuacion, mensaje, creado_en) VAL
 (@roma, 'Cristóbal Ramos', FLOOR(3 + RAND() * 3), 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
 
 -- Galería de ejemplo: 4 imágenes secundarias por viaje (public/img/galeria/).
--- Las de Canadá son PROVISIONALES (copias de la imagen principal): para cambiarlas
--- basta con sustituir los archivos (mismo nombre) y actualizar aquí sus textos.
 INSERT INTO viaje_imagenes (viaje_id, ruta, alt, orden) VALUES
-(@canada, 'galeria/canada-1.jpg', 'Viaje a Canadá, foto 1 de 4', 0),
-(@canada, 'galeria/canada-2.jpg', 'Viaje a Canadá, foto 2 de 4', 1),
-(@canada, 'galeria/canada-3.jpg', 'Viaje a Canadá, foto 3 de 4', 2),
-(@canada, 'galeria/canada-4.jpg', 'Viaje a Canadá, foto 4 de 4', 3),
+(@canada, 'galeria/canada-1.jpg', 'Cruce del centro de Toronto con un gran cartel luminoso de «O Canada!»', 0),
+(@canada, 'galeria/canada-2.jpg', 'La CN Tower y los rascacielos de Toronto desde el lago Ontario', 1),
+(@canada, 'galeria/canada-3.jpg', 'Taxis junto a Waterfront Station, en el centro de Vancouver', 2),
+(@canada, 'galeria/canada-4.jpg', 'Torre del reloj del antiguo ayuntamiento de Toronto al fondo de Bay Street', 3),
 (@grecia, 'galeria/grecia-1.jpg', 'Calle encalada de un pueblo de las Cícladas con campanario y puertas azules', 0),
 (@grecia, 'galeria/grecia-2.jpg', 'Odeón de Herodes Ático, al pie de la Acrópolis, con Atenas al fondo', 1),
 (@grecia, 'galeria/grecia-3.jpg', 'Casas blancas de Fira sobre el acantilado de Santorini', 2),

@@ -18,7 +18,10 @@ test('la ficha muestra la principal y las 4 secundarias en orden, todas enlazada
     assert.match(html, /<a class="ficha-foto__enlace" href="\/img\/destinos\/destinos_canada_ln\.jpg" data-galeria>/);
     assert.match(html, /<ul class="ficha-galeria" aria-label="Más fotos de Viaje a Canadá">/);
     const miniaturas = [...html.matchAll(/<a class="ficha-galeria__enlace" href="\/img\/(galeria\/canada-\d\.jpg)" data-galeria><img src="\/img\/\1" alt="([^"]+)" loading="lazy">/g)];
-    assert.deepEqual(miniaturas.map(m => m[2]), [1, 2, 3, 4].map(n => `Viaje a Canadá, foto ${n} de 4`));
+    const [guardadas] = await db.query(`SELECT i.ruta, i.alt FROM viaje_imagenes i JOIN viajes v ON v.id = i.viaje_id
+        WHERE v.slug = 'viaje-a-canada' ORDER BY i.orden`);
+    assert.equal(guardadas.length, 4);
+    assert.deepEqual(miniaturas.map(m => [m[1], m[2]]), guardadas.map(g => [g.ruta, g.alt]));
     assert.match(html, /<dialog class="visor" id="visor" aria-label="Fotos de Viaje a Canadá">/);
     assert.match(html, /<script src="\/js\/galeria\.js" defer>/);
 });
