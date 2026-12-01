@@ -1,21 +1,35 @@
 # 🌎 Agencia de Viajes
 
 [![Tests](https://github.com/IanMercadal/agenciaViajesNode/actions/workflows/tests.yml/badge.svg)](https://github.com/IanMercadal/agenciaViajesNode/actions/workflows/tests.yml)
+[![Versión](https://img.shields.io/badge/versión-1.0.0-0E7F93)](https://github.com/IanMercadal/agenciaViajesNode/releases/tag/v1.0.0)
 
-Aplicación web full stack para explorar destinos de viaje y consultar opiniones de otros viajeros. Construida con **Node.js**, **Express** y **MySQL** siguiendo la arquitectura **MVC**.
+Aplicación web full stack de una agencia de viajes: catálogo de destinos con fechas de salida, reservas con plazas limitadas, reseñas verificadas y panel de administración. Construida con **Node.js**, **Express** y **MySQL** siguiendo la arquitectura **MVC**.
 
-> 📌 Proyecto de 2022, desarrollado como pieza de portafolio para acceder a las prácticas del Grado Superior en Desarrollo de Aplicaciones Web (DAW).
+> 📌 Proyecto iniciado en 2022 como pieza de portafolio para acceder a las prácticas del Grado Superior en Desarrollo de Aplicaciones Web (DAW), y ampliado en 2026 con cuentas de usuario, reservas, reseñas, panel de administración, galería de imágenes, tests automáticos y Docker.
+
+![Página de inicio](docs/capturas/inicio.jpg)
+
+## 📸 Capturas
+
+| Ficha del viaje con su galería | Visor de fotos |
+|---|---|
+| ![Ficha del viaje a Roma con fechas de salida y galería](docs/capturas/ficha.jpg) | ![Visor de la galería abierto](docs/capturas/visor.jpg) |
+| **Mis pedidos (cliente)** | **Panel: gestión de viajes** |
+| ![Mis pedidos con fecha límite de cancelación](docs/capturas/mis-pedidos.jpg) | ![Tabla de viajes del panel de administración](docs/capturas/panel-viajes.jpg) |
+| **Panel: galería de un viaje** | |
+| ![Gestión de la galería del viaje a Canadá](docs/capturas/panel-galeria.jpg) | |
 
 ## ✨ Funcionalidades
 
 - Listado de destinos de viaje y página de detalle de cada viaje.
+- **Galería de imágenes**: cada viaje tiene una foto principal y hasta 4 secundarias. En la ficha se ven como miniaturas y se abren en un visor a pantalla completa (con flechas, teclado y su texto descriptivo).
 - **Salidas programadas**: cada viaje tiene varias fechas (salidas), cada una con su precio y sus plazas. El catálogo muestra los viajes con alguna salida futura, con su próxima fecha y el precio "desde"; en la ficha el cliente elige la fecha que le interesa. Los viajes sin fechas futuras desaparecen solos del catálogo.
 - Cuentas de usuario: registro, inicio y cierre de sesión, con roles `cliente` y `admin`.
 - **Reservas**: los clientes reservan plazas de la salida elegida (pago simulado) y las consultan en **Mis pedidos**. Cada cliente puede tener como máximo 5 plazas por salida, sumando todos sus pedidos. No se pueden reservar salidas que ya han empezado.
 - **Cancelación de reservas**: hasta 7 días antes de la salida, el cliente puede cancelar un pedido desde *Mis pedidos*, que indica la fecha límite de cada reserva (la ficha la avisa antes de reservar). Sus plazas vuelven a estar libres y el pedido se conserva como historial, marcado como cancelado con su fecha.
-- **Reseñas verificadas**: sólo quien ha hecho el viaje puede opinar (cuando su salida ya ha terminado), una vez por viaje aunque tenga varios pedidos o salidas, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y sus últimas opiniones.
-- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (alta, edición y borrado del producto) y de **sus salidas** (fechas, precio y capacidad, con plazas libres y vendidas), **listado de pedidos** con su estado y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen se elige entre las de `public/img/destinos/`. Una salida con reservas no puede cambiar de fechas ni borrarse.
-- **Paginación** del catálogo, los testimoniales, *Mis pedidos* y los listados del panel, con enlaces normales (sin JavaScript); tras cancelar o borrar se vuelve a la misma página.
+- **Reseñas verificadas**: sólo quien ha hecho el viaje puede opinar (cuando su salida ya ha terminado), una vez por viaje aunque tenga varios pedidos o salidas, con una puntuación de 1 a 5 estrellas y un texto. Se escriben desde *Mis pedidos*, salen en la página de testimoniales con la etiqueta "Cliente verificado" y la ficha de cada viaje muestra su valoración media y todas sus opiniones, de 3 en 3.
+- Panel de administración (`/admin`, sólo administradores) con **gestión de viajes** (alta, edición y borrado del producto) y de **sus salidas** (fechas, precio y capacidad, con plazas libres y vendidas), **galería** de cada viaje (subir, reordenar y borrar fotos), **listado de pedidos** con su estado y **moderación de reseñas**. El slug de la ficha se genera a partir del título y la imagen principal se elige entre las de `public/img/destinos/`. Una salida con reservas no puede cambiar de fechas ni borrarse.
+- **Paginación** del catálogo, los testimoniales, las opiniones de cada ficha, *Mis pedidos* y los listados del panel, con enlaces normales (sin JavaScript); tras cancelar o borrar se vuelve a la misma página.
 - Fechas y precios en formato español; páginas 404 y 500 propias.
 - Renderizado en servidor con plantillas **PUG**.
 - Persistencia en **MySQL** mediante **Sequelize** (ORM).
@@ -29,6 +43,7 @@ Aplicación web full stack para explorar destinos de viaje y consultar opiniones
 | Frontend | PUG, CSS |
 | Configuración | Dotenv |
 | Sesión y seguridad | cookie-session (cookie firmada), scrypt de `node:crypto`, token CSRF propio |
+| Subida de imágenes | Multer (en memoria, con validación del tipo real del archivo) |
 | Contenedores | Docker, Docker Compose |
 | Tests | node:test, Supertest, GitHub Actions |
 | Desarrollo | Nodemon |
@@ -67,6 +82,7 @@ El proyecto sigue el patrón **MVC**:
 - **Datos válidos en tres niveles:** el formulario muestra los errores, el modelo (`models/`) define las reglas en un único sitio y la base de datos (`db/init.sql`) bloquea cualquier dato incorrecto que llegue igualmente.
 - **Sin plazas de más:** reservas, cancelaciones y cambios de capacidad se hacen en una **transacción** que bloquea la salida mientras se modifica (`servicios/reservas.js`). Si dos operaciones coinciden, la segunda espera a la primera. Un test lo comprueba lanzando dos reservas a la vez.
 - **Cuentas seguras:** contraseñas cifradas con **scrypt**, sesión en una cookie firmada y un **token CSRF** en todos los formularios. El inicio de sesión no revela si un correo está registrado.
+- **Subidas seguras:** las fotos de la galería se aceptan sólo si su contenido es de verdad JPG, PNG o WebP (no basta con la extensión), con un máximo de 2 MB y 4 por viaje. Se guardan con un nombre aleatorio y el formulario con archivo también comprueba el token CSRF.
 - **Errores claros:** si los datos enviados no son válidos se responde con 400 (413 si son demasiado grandes) y si falla el servidor, con 500; siempre con una página propia y sin detalles internos.
 - **Listados paginados** en un orden fijo, para que nada salga repetido ni se pierda entre páginas.
 
@@ -99,6 +115,8 @@ La aplicación estará disponible en `http://localhost:4000`. La base de datos s
 | Reiniciar los datos de ejemplo | `docker compose down -v` y volver a arrancar |
 
 > ℹ️ Si actualizas el proyecto y cambia `db/init.sql`, ejecuta `docker compose down -v` para recrear la base de datos con el esquema nuevo.
+>
+> ℹ️ Las fotos subidas desde el panel se guardan en el volumen `subidas`, así que sobreviven a los reinicios. `docker compose down -v` también las borra.
 
 Puertos por defecto: aplicación en `4000` y MySQL en `3307` (para no chocar con un MySQL local en el 3306). Se pueden cambiar con variables de entorno:
 
@@ -189,11 +207,16 @@ agenciaViajesNode/
 ├── middlewares/          # Sesión, CSRF y control de acceso por rol
 ├── models/               # Modelos de Sequelize
 ├── routes/               # Definición de rutas
-├── servicios/            # Lógica de negocio (catálogo, reservas con transacción y reseñas)
+├── servicios/            # Lógica de negocio (catálogo, reservas con transacción, reseñas y galería)
 ├── test/                 # Tests de integración y unitarios
-├── utils/                # Formato, contraseñas y clasificación de errores
+├── utils/                # Formato, contraseñas, paginación y clasificación de errores
 ├── views/                # Plantillas PUG
-├── public/               # CSS, imágenes y archivos estáticos
+├── public/               # CSS, JS del visor y archivos estáticos
+│   └── img/
+│       ├── destinos/     # Imagen principal de cada viaje
+│       ├── galeria/      # Fotos secundarias de ejemplo
+│       └── subidas/      # Fotos subidas desde el panel (fuera del repositorio)
+├── docs/capturas/        # Capturas de este README
 ├── Dockerfile            # Imagen de la aplicación
 ├── compose.yaml          # Aplicación + MySQL para ejecución local
 ├── variables.env.example # Plantilla de configuración
@@ -204,7 +227,10 @@ agenciaViajesNode/
 ## 🔮 Posibles mejoras
 
 - Generar salidas automáticamente (por ejemplo, una cada mes durante una temporada).
-- Galería de imágenes de cada viaje, gestionada desde el panel.
+- Limitar los intentos fallidos de inicio de sesión.
+- Añadir ESLint al CI.
+- Reducir el tamaño de las fotos al subirlas y generar miniaturas.
+- Adaptar al móvil las tablas del panel (los botones de acción quedan en un desplazamiento horizontal).
 
 ## 👤 Autor
 
