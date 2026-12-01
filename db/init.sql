@@ -176,35 +176,34 @@ INSERT INTO testimoniales (viaje_id, nombre, puntuacion, mensaje, creado_en) VAL
 (@roma, 'Renata Luna', FLOOR(3 + RAND() * 3), 'Roma enamora. Caminar por sus calles es retroceder en el tiempo.', NOW() - INTERVAL 6 DAY),
 (@roma, 'Cristóbal Ramos', FLOOR(3 + RAND() * 3), 'Viaje a Roma perfecto: historia, arte y buena comida. 100% recomendado.', NOW() - INTERVAL 3 DAY);
 
--- Galería de ejemplo: 4 imágenes secundarias por viaje. PROVISIONALES: son copias
--- de la imagen principal; para usar las definitivas basta con sustituir los
--- archivos de public/img/galeria/ (mismo nombre) y actualizar aquí los textos
--- alternativos para que describan cada foto.
+-- Galería de ejemplo: 4 imágenes secundarias por viaje (public/img/galeria/).
+-- Las de Canadá son PROVISIONALES (copias de la imagen principal): para cambiarlas
+-- basta con sustituir los archivos (mismo nombre) y actualizar aquí sus textos.
 INSERT INTO viaje_imagenes (viaje_id, ruta, alt, orden) VALUES
 (@canada, 'galeria/canada-1.jpg', 'Viaje a Canadá, foto 1 de 4', 0),
 (@canada, 'galeria/canada-2.jpg', 'Viaje a Canadá, foto 2 de 4', 1),
 (@canada, 'galeria/canada-3.jpg', 'Viaje a Canadá, foto 3 de 4', 2),
 (@canada, 'galeria/canada-4.jpg', 'Viaje a Canadá, foto 4 de 4', 3),
-(@grecia, 'galeria/grecia-1.jpg', 'Viaje a Grecia, foto 1 de 4', 0),
-(@grecia, 'galeria/grecia-2.jpg', 'Viaje a Grecia, foto 2 de 4', 1),
-(@grecia, 'galeria/grecia-3.jpg', 'Viaje a Grecia, foto 3 de 4', 2),
-(@grecia, 'galeria/grecia-4.jpg', 'Viaje a Grecia, foto 4 de 4', 3),
-(@londres, 'galeria/londres-1.jpg', 'Viaje a Londres, foto 1 de 4', 0),
-(@londres, 'galeria/londres-2.jpg', 'Viaje a Londres, foto 2 de 4', 1),
-(@londres, 'galeria/londres-3.jpg', 'Viaje a Londres, foto 3 de 4', 2),
-(@londres, 'galeria/londres-4.jpg', 'Viaje a Londres, foto 4 de 4', 3),
-(@paris, 'galeria/paris-1.jpg', 'Viaje a París, foto 1 de 4', 0),
-(@paris, 'galeria/paris-2.jpg', 'Viaje a París, foto 2 de 4', 1),
-(@paris, 'galeria/paris-3.jpg', 'Viaje a París, foto 3 de 4', 2),
-(@paris, 'galeria/paris-4.jpg', 'Viaje a París, foto 4 de 4', 3),
-(@rio, 'galeria/rio-1.jpg', 'Viaje a Río de Janeiro, foto 1 de 4', 0),
-(@rio, 'galeria/rio-2.jpg', 'Viaje a Río de Janeiro, foto 2 de 4', 1),
-(@rio, 'galeria/rio-3.jpg', 'Viaje a Río de Janeiro, foto 3 de 4', 2),
-(@rio, 'galeria/rio-4.jpg', 'Viaje a Río de Janeiro, foto 4 de 4', 3),
-(@roma, 'galeria/roma-1.jpg', 'Viaje a Roma, foto 1 de 4', 0),
-(@roma, 'galeria/roma-2.jpg', 'Viaje a Roma, foto 2 de 4', 1),
-(@roma, 'galeria/roma-3.jpg', 'Viaje a Roma, foto 3 de 4', 2),
-(@roma, 'galeria/roma-4.jpg', 'Viaje a Roma, foto 4 de 4', 3);
+(@grecia, 'galeria/grecia-1.jpg', 'Calle encalada de un pueblo de las Cícladas con campanario y puertas azules', 0),
+(@grecia, 'galeria/grecia-2.jpg', 'Odeón de Herodes Ático, al pie de la Acrópolis, con Atenas al fondo', 1),
+(@grecia, 'galeria/grecia-3.jpg', 'Casas blancas de Fira sobre el acantilado de Santorini', 2),
+(@grecia, 'galeria/grecia-4.jpg', 'Columnas de los Propileos de la Acrópolis al atardecer', 3),
+(@londres, 'galeria/londres-1.jpg', 'Autobús rojo en una calle mojada con la cúpula de San Pablo al fondo', 0),
+(@londres, 'galeria/londres-2.jpg', 'Vista aérea de Londres al anochecer con el Támesis y el London Eye', 1),
+(@londres, 'galeria/londres-3.jpg', 'Vista aérea de Londres con las vías del tren hacia el London Eye', 2),
+(@londres, 'galeria/londres-4.jpg', 'Puente de Westminster sobre el Támesis y el Big Ben', 3),
+(@paris, 'galeria/paris-1.jpg', 'Torre Eiffel al atardecer sobre los edificios de París', 0),
+(@paris, 'galeria/paris-2.jpg', 'Vista de París al anochecer con la Torre Eiffel y el Sena', 1),
+(@paris, 'galeria/paris-3.jpg', 'Café en una esquina parisina con la Torre Eiffel detrás', 2),
+(@paris, 'galeria/paris-4.jpg', 'Puente de piedra sobre el Sena al atardecer', 3),
+(@rio, 'galeria/rio-1.jpg', 'Cristo Redentor con los brazos abiertos bajo el cielo azul', 0),
+(@rio, 'galeria/rio-2.jpg', 'Playa de Ipanema con sombrillas de colores y el morro Dois Irmãos', 1),
+(@rio, 'galeria/rio-3.jpg', 'Edificios frente al mar de Copacabana y el morro al atardecer', 2),
+(@rio, 'galeria/rio-4.jpg', 'Laguna Rodrigo de Freitas al atardecer con el morro Dois Irmãos', 3),
+(@roma, 'galeria/roma-1.jpg', 'Arcos del Coliseo bajo el cielo azul', 0),
+(@roma, 'galeria/roma-2.jpg', 'Basílica de San Pedro al atardecer desde la Via della Conciliazione', 1),
+(@roma, 'galeria/roma-3.jpg', 'Terraza de una trattoria en una calle empedrada de Roma al anochecer', 2),
+(@roma, 'galeria/roma-4.jpg', 'Viajera con los brazos en alto frente a la Fontana di Trevi', 3);
 
 -- Salidas: fechas relativas al día en que se ejecuta el script. Tres futuras por
 -- viaje (la del medio, temporada alta, más cara) y una de Grecia ya terminada.
