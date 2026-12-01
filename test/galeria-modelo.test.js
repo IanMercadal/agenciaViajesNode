@@ -40,8 +40,9 @@ test('cada viaje de ejemplo tiene sus 4 imágenes secundarias, en orden y con su
         for (const imagen of viaje.imagenes) {
             assert.match(imagen.ruta, /^galeria\/[a-z]+-[1-4]\.jpg$/);
             assert.ok(existsSync(new URL(`../public/img/${imagen.ruta}`, import.meta.url)), imagen.ruta);
-            assert.ok(imagen.alt.startsWith(viaje.titulo), imagen.alt);
         }
+        const textos = viaje.imagenes.map(i => i.alt);
+        assert.equal(new Set(textos).size, MAX_SECUNDARIAS, `cada foto de ${viaje.titulo} tiene su propio texto alternativo`);
     }
 });
 
